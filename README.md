@@ -23,7 +23,7 @@
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) with custom CSS design tokens
 - **Database:** [PostgreSQL 14+](https://www.postgresql.org/) (pgAdmin 4, 13 normalized tables in 3NF)
 - **Database Driver:** `node-postgres` (`pg`) using raw parameterized SQL & connection pooling
-- **Testing:** [Vitest](https://vitest.dev/) for unit & utility testing
+- **Testing:** [Vitest](https://vitest.dev/) for unit tests and [Playwright](https://playwright.dev/) for browser end-to-end checks
 - **Icons & UI:** [Lucide React](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/) (Toasts)
 
 ---
@@ -76,7 +76,7 @@ ALTER DATABASE afridi_inn SET timezone TO 'Asia/Karachi';
 ## 💻 Running the Application Locally
 
 ### Prerequisites
-- **Node.js**: v18.18+ or v20+ (Node v24 supported)
+- **Node.js**: v20.9+ (Node v22 and v24 supported)
 - **PostgreSQL**: v14 or newer
 - **Git**
 
@@ -126,6 +126,13 @@ ALTER DATABASE afridi_inn SET timezone TO 'Asia/Karachi';
    ```bash
    npm test
    ```
+
+   Install the Chromium browser once, then run the public website end-to-end checks:
+   ```bash
+   npx playwright install chromium
+   npm run test:e2e
+   ```
+   Playwright starts the Next.js development server in mock mode. The browser checks cover the home-to-menu navigation and menu search without requiring PostgreSQL.
 
 6. **Build for Production**:
    ```bash
