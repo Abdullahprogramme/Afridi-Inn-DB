@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "Afridi Inn — Person 3 (Platform, Billing & Reports)",
+    "description": "Postman v2.1 collection for Person 3's authentication, menu, tables, billing, feedback, reports, employee, and branch endpoints. Log in first; Postman stores the afridi_session cookie for subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "branchId", "value": "1" },
+    { "key": "orderId", "value": "85", "description": "Set to an order in a billable status for the billing requests." },
+    { "key": "feedbackToken", "value": "9b636051b2d64abd8c48cdfc501be52a", "description": "Set to the tracking token of a completed order before submitting feedback." },
+    { "key": "tableNo", "value": "17" },
+    { "key": "employeeId", "value": "2" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "menuItemId", "value": "1" },
+    { "key": "sizeId", "value": "1" },
+    { "key": "addOnId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Staff Login — Owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"junaid_owner\",\n  \"password\": \"Afridi@2026\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Staff Login — Manager",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"tariq_mgr\",\n  \"password\": \"Afridi@2026\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Staff Login — Cashier",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"kamran_cashier\",\n  \"password\": \"Afridi@2026\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Staff Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Menu — Public Reads and Owner Writes",
+      "item": [
+        { "name": "Get Full Menu", "request": { "method": "GET", "url": "{{baseUrl}}/api/menu" } },
+        { "name": "Get Categories", "request": { "method": "GET", "url": "{{baseUrl}}/api/menu/categories" } },
+        { "name": "Create Category (OWNER)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"category_name\": \"Postman Test Category\",\n  \"description\": \"Temporary API check\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/categories" } },
+        { "name": "Update Category (OWNER)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"category_id\": {{categoryId}},\n  \"description\": \"Updated by Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/categories" } },
+        { "name": "Get Menu Items", "request": { "method": "GET", "url": "{{baseUrl}}/api/menu/items" } },
+        { "name": "Create Menu Item (OWNER)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"category_id\": {{categoryId}},\n  \"item_name\": \"Postman Test Item\",\n  \"description\": \"Temporary API check\",\n  \"requires_butcher\": false,\n  \"sizes\": [{ \"size_label\": \"Test Portion\", \"price\": 100 }]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/items" } },
+        { "name": "Update Menu Item (OWNER)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"menu_item_id\": {{menuItemId}},\n  \"description\": \"Updated by Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/items" } },
+        { "name": "Add Menu Size (OWNER)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"menu_item_id\": {{menuItemId}},\n  \"size_label\": \"Postman Portion\",\n  \"price\": 100\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/sizes" } },
+        { "name": "Update Menu Size (OWNER)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"size_id\": {{sizeId}},\n  \"price\": 125\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/sizes" } },
+        { "name": "Get Add-Ons", "request": { "method": "GET", "url": "{{baseUrl}}/api/menu/add-ons" } },
+        { "name": "Create Add-On (OWNER)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"add_on_name\": \"Postman Test Add-On\",\n  \"price\": 50\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/add-ons" } },
+        { "name": "Update Add-On (OWNER)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"add_on_id\": {{addOnId}},\n  \"price\": 60\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/menu/add-ons" } }
+      ]
+    },
+    {
+      "name": "Tables",
+      "item": [
+        { "name": "List Tables (CASHIER)", "request": { "method": "GET", "url": "{{baseUrl}}/api/tables?branchId={{branchId}}" } },
+        { "name": "Create Table (OWNER or GRO)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branch_id\": {{branchId}},\n  \"table_no\": {{tableNo}},\n  \"capacity\": 4\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tables" } },
+        { "name": "Update Table Status (OWNER or GRO)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"table_id\": 6,\n  \"status\": \"Reserved\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tables" } }
+      ]
+    },
+    {
+      "name": "Billing — Simulated Payments",
+      "item": [
+        { "name": "Generate Bill (CASHIER)", "request": { "method": "POST", "url": "{{baseUrl}}/api/orders/{{orderId}}/bill" } },
+        { "name": "Record Simulated Payment (CASHIER)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"method_name\": \"Cash\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/orders/{{orderId}}/pay" } }
+      ]
+    },
+    {
+      "name": "Feedback",
+      "item": [
+        { "name": "Submit Feedback (Public; completed order)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"tracking_token\": \"{{feedbackToken}}\",\n  \"rating\": 5,\n  \"comments\": \"Postman API check\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/feedback" } },
+        { "name": "List Feedback (MANAGER)", "request": { "method": "GET", "url": "{{baseUrl}}/api/feedback?branchId={{branchId}}" } }
+      ]
+    },
+    {
+      "name": "Sales Reports",
+      "item": [
+        { "name": "Get Sales Report (MANAGER)", "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/sales?branchId={{branchId}}&from=2026-11-01&to=2026-12-31" } }
+      ]
+    },
+    {
+      "name": "Employees (OWNER)",
+      "item": [
+        { "name": "List Employees", "request": { "method": "GET", "url": "{{baseUrl}}/api/employees?branchId={{branchId}}" } },
+        { "name": "Create Employee", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branch_id\": {{branchId}},\n  \"full_name\": \"Postman Test Employee\",\n  \"nic\": \"4210199999921\",\n  \"role\": \"WAITER\",\n  \"staff_level\": \"Junior\",\n  \"username\": \"postman_waiter\",\n  \"password\": \"Afridi@2026\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/employees" } },
+        { "name": "Update Employee", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"employee_id\": {{employeeId}},\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/employees" } }
+      ]
+    },
+    {
+      "name": "Branches (OWNER)",
+      "item": [
+        { "name": "List Branches", "request": { "method": "GET", "url": "{{baseUrl}}/api/branches" } },
+        { "name": "Create Branch", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branch_code\": \"PST\",\n  \"branch_name\": \"Postman Test Branch\",\n  \"phone\": \"021-11111112\",\n  \"address\": \"Postman API test\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/branches" } },
+        { "name": "Update Branch", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branch_id\": {{branchId}},\n  \"address\": \"Updated by Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/branches" } }
+      ]
+    }
+  ]
+}

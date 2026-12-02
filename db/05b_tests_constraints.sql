@@ -93,7 +93,17 @@ ROLLBACK;
 -- TEST 11: Order item quantity = 0 rejected -> EXPECTED: FAIL (23514)
 -- -----------------------------------------------------------------------------
 BEGIN;
-SELECT sp_place_order(1, 'DINE_IN', 1, NULL, NULL, 2, NULL, '[{"size_id":1,"quantity":1}]'::jsonb) AS oid;
+-- ONLINE orders need no table, avoiding tables occupied by 04b_seed_orders.sql.
+SELECT sp_place_order(
+    1,
+    'ONLINE',
+    NULL,
+    'Constraint Test Customer',
+    '03009990011',
+    NULL,
+    NULL,
+    '[{"size_id":1,"quantity":1}]'::jsonb
+) AS oid;
 INSERT INTO order_item (order_id, size_id, quantity, unit_price_at_order)
 VALUES ((SELECT MAX(order_id) FROM customer_order), 1, 0, 1800.00);
 ROLLBACK;
@@ -124,7 +134,17 @@ DO $$
 DECLARE
     v_oid INT;
 BEGIN
-    v_oid := sp_place_order(1, 'DINE_IN', 1, NULL, NULL, 2, NULL, '[{"size_id":3,"quantity":1}]'::jsonb);
+    -- ONLINE orders need no table, avoiding tables occupied by 04b_seed_orders.sql.
+    v_oid := sp_place_order(
+        1,
+        'ONLINE',
+        NULL,
+        'Constraint Test Customer',
+        '03009990014',
+        NULL,
+        NULL,
+        '[{"size_id":3,"quantity":1}]'::jsonb
+    );
     INSERT INTO payment (order_id, method_name, payment_status, amount, paid_at)
     VALUES (v_oid, 'Cash', 'Paid', 1250.00, CURRENT_TIMESTAMP);
     -- Second insert for same order_id must fail uq_payment_order

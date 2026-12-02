@@ -8,7 +8,8 @@
     { "key": "baseUrl", "value": "http://localhost:3000" },
     { "key": "orderId", "value": "85" },
     { "key": "lineId", "value": "88" },
-    { "key": "trackingToken", "value": "9b636051b2d64abd8c48cdfc501be52a" }
+    { "key": "trackingToken", "value": "9b636051b2d64abd8c48cdfc501be52a" },
+    { "key": "availableTableId", "value": "6", "description": "KHI1 table 6 remains available in the supplied 04b_seed_orders.sql seed. Update this after using the table." }
   ],
   "item": [
     {
@@ -62,7 +63,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"table_id\": 1,\n  \"instructions\": \"Dine-in guest\",\n  \"items\": [\n    {\n      \"size_id\": 3,\n      \"quantity\": 1,\n      \"add_ons\": [{ \"add_on_id\": 7, \"quantity\": 2 }]\n    }\n  ]\n}"
+          "raw": "{\n  \"table_id\": {{availableTableId}},\n  \"instructions\": \"Dine-in guest\",\n  \"items\": [\n    {\n      \"size_id\": 3,\n      \"quantity\": 1,\n      \"add_ons\": [{ \"add_on_id\": 7, \"quantity\": 2 }]\n    }\n  ]\n}"
         },
         "url": "{{baseUrl}}/api/orders"
       }
