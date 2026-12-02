@@ -4,7 +4,43 @@
 -- Owner   : Person 2 (Backend A: Orders and Workflow)
 -- Step    : B2 [Step 6, part A] — Trigger & Stored Procedure SQL Tests
 -- Engine  : PostgreSQL 14+ (written for pgAdmin 4 Query Tool / psql)
+-- HOW TO RUN:
+--   If pgAdmin is already showing SQLSTATE 25P02, run ROLLBACK; first in that
+--   Query Tool tab. Then execute this entire file once. Expected failures are
+--   caught below and reported as PASS. The optional two-tab concurrency check
+--   in Test 2 must be run separately if you need to demonstrate concurrency.
 -- =============================================================================
+
+-- Run this file from top to bottom. Expected SQL errors are caught by this
+-- session-local helper so they do not leave pgAdmin's transaction aborted.
+CREATE TEMP TABLE IF NOT EXISTS _test_temp_schema_init (initialized BOOLEAN);
+DROP TABLE _test_temp_schema_init;
+CREATE OR REPLACE FUNCTION pg_temp.assert_expected_sqlstate(
+    p_statement TEXT,
+    p_expected_state TEXT,
+    p_test_name TEXT
+) RETURNS VOID AS $assert$
+DECLARE
+    v_actual_state TEXT;
+BEGIN
+    BEGIN
+        EXECUTE p_statement;
+    EXCEPTION WHEN OTHERS THEN
+        GET STACKED DIAGNOSTICS v_actual_state = RETURNED_SQLSTATE;
+        IF v_actual_state = p_expected_state THEN
+            RAISE NOTICE 'PASS: % raised expected SQLSTATE %', p_test_name, p_expected_state;
+            RETURN;
+        END IF;
+
+        RAISE NOTICE 'FAIL: % expected SQLSTATE %, got %', p_test_name, p_expected_state, v_actual_state;
+        RAISE;
+    END;
+
+    RAISE EXCEPTION 'FAIL: % expected SQLSTATE %, but the statement succeeded.',
+        p_test_name, p_expected_state
+        USING ERRCODE = 'P0001';
+END;
+$assert$ LANGUAGE plpgsql;
 
 
 -- -----------------------------------------------------------------------------
@@ -26,37 +62,42 @@ INSERT INTO restaurant_table (branch_id, table_no, capacity, status)
 SELECT branch_id, 1, 4, 'Available'
 FROM branch WHERE branch_code IN ('T2A1', 'T2B1');
 
-WITH b AS (
-    SELECT br.branch_id, br.branch_code, rt.table_id
-    FROM branch br
-    JOIN restaurant_table rt ON rt.branch_id = br.branch_id
-    WHERE br.branch_code IN ('T2A1', 'T2B1')
-),
-inserted_orders AS (
-    INSERT INTO customer_order (
-        branch_id, table_id, order_channel, order_date, order_status
-    )
-    SELECT b.branch_id, b.table_id, 'DINE_IN', v.ord_date, 'AT_CHEF'
-    FROM b
-    CROSS JOIN (
-        VALUES
-            ('T2A1', DATE '2026-12-02'),
-            ('T2A1', DATE '2026-12-02'),
-            ('T2A1', DATE '2026-12-02'),
-            ('T2B1', DATE '2026-12-02'),
-            ('T2A1', DATE '2026-12-03')
-    ) AS v(code, ord_date)
-    WHERE b.branch_code = v.code
-    RETURNING order_id, branch_id, order_date, daily_order_number, bill_number
-)
+-- Insert one order per statement so MAX(daily_order_number) sees the prior
+-- statement's order while the numbering trigger runs.
+INSERT INTO customer_order (branch_id, table_id, order_channel, order_date, order_status)
+SELECT br.branch_id, rt.table_id, 'DINE_IN', DATE '2026-12-02', 'AT_CHEF'
+FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
+WHERE br.branch_code = 'T2A1';
+
+INSERT INTO customer_order (branch_id, table_id, order_channel, order_date, order_status)
+SELECT br.branch_id, rt.table_id, 'DINE_IN', DATE '2026-12-02', 'AT_CHEF'
+FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
+WHERE br.branch_code = 'T2A1';
+
+INSERT INTO customer_order (branch_id, table_id, order_channel, order_date, order_status)
+SELECT br.branch_id, rt.table_id, 'DINE_IN', DATE '2026-12-02', 'AT_CHEF'
+FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
+WHERE br.branch_code = 'T2A1';
+
+INSERT INTO customer_order (branch_id, table_id, order_channel, order_date, order_status)
+SELECT br.branch_id, rt.table_id, 'DINE_IN', DATE '2026-12-02', 'AT_CHEF'
+FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
+WHERE br.branch_code = 'T2B1';
+
+INSERT INTO customer_order (branch_id, table_id, order_channel, order_date, order_status)
+SELECT br.branch_id, rt.table_id, 'DINE_IN', DATE '2026-12-03', 'AT_CHEF'
+FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
+WHERE br.branch_code = 'T2A1';
+
 SELECT
     br.branch_code,
-    io.order_date,
-    io.daily_order_number,
-    io.bill_number
-FROM inserted_orders io
-JOIN branch br ON br.branch_id = io.branch_id
-ORDER BY io.order_id;
+    co.order_date,
+    co.daily_order_number,
+    co.bill_number
+FROM customer_order co
+JOIN branch br ON br.branch_id = co.branch_id
+WHERE br.branch_code IN ('T2A1', 'T2B1')
+ORDER BY br.branch_code, co.order_date, co.daily_order_number;
 
 ROLLBACK;
 
@@ -123,9 +164,15 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3A1';
 
-UPDATE customer_order
-SET order_status = 'CANCELLED', cancellation_reason = 'Guest left early'
-WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3A1');
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        UPDATE customer_order
+        SET order_status = 'CANCELLED', cancellation_reason = 'Guest left early'
+        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3A1')
+    $sql$,
+    'P0001',
+    '3a cancellation without approver'
+);
 ROLLBACK;
 
 -- Subtest 3b (Expected FAIL: CASHIER cannot approve cancellation):
@@ -147,11 +194,17 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3B1';
 
-UPDATE customer_order
-SET order_status = 'CANCELLED',
-    cancellation_reason = 'Cashier self-approval attempt',
-    approved_by_employee_id = (SELECT employee_id FROM employee WHERE username = 't3b_cashier')
-WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3B1');
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        UPDATE customer_order
+        SET order_status = 'CANCELLED',
+            cancellation_reason = 'Cashier self-approval attempt',
+            approved_by_employee_id = (SELECT employee_id FROM employee WHERE username = 't3b_cashier')
+        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3B1')
+    $sql$,
+    'P0001',
+    '3b cashier cannot approve cancellation'
+);
 ROLLBACK;
 
 -- Subtest 3c (Expected PASS: active MANAGER approves cancellation):
@@ -212,13 +265,19 @@ FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T401';
 
 -- Expected to FAIL:
-INSERT INTO order_item (order_id, size_id, quantity, unit_price_at_order, line_status)
-SELECT
-    (SELECT order_id FROM customer_order WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T401')),
-    (SELECT size_id FROM menu_item_size WHERE size_label = 'Full' AND menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T4 Karahi')),
-    1,
-    1800.00,
-    'PENDING';
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        INSERT INTO order_item (order_id, size_id, quantity, unit_price_at_order, line_status)
+        SELECT
+            (SELECT order_id FROM customer_order WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T401')),
+            (SELECT size_id FROM menu_item_size WHERE size_label = 'Full' AND menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T4 Karahi')),
+            1,
+            1800.00,
+            'PENDING'
+    $sql$,
+    'P0001',
+    '4 order-item edits blocked after billing'
+);
 
 ROLLBACK;
 
@@ -316,17 +375,18 @@ SELECT category_id, 'T6A Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6A Dish';
 
-SELECT sp_place_order(
-    (SELECT branch_id FROM branch WHERE branch_code = 'T6A1'),
-    'DINE_IN',
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    jsonb_build_array(
-        jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6A Dish')), 'quantity', 1)
-    )
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        SELECT sp_place_order(
+            (SELECT branch_id FROM branch WHERE branch_code = 'T6A1'),
+            'DINE_IN', NULL, NULL, NULL, NULL, NULL,
+            jsonb_build_array(
+                jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6A Dish')), 'quantity', 1)
+            )
+        )
+    $sql$,
+    'P0001',
+    '6a dine-in order requires a table'
 );
 ROLLBACK;
 
@@ -347,17 +407,20 @@ SELECT category_id, 'T6B Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6B Dish';
 
-SELECT sp_place_order(
-    (SELECT branch_id FROM branch WHERE branch_code = 'T6B1'),
-    'ONLINE',
-    (SELECT table_id FROM restaurant_table WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T6B1') AND table_no = 1),
-    'Customer One',
-    '03001234567',
-    NULL,
-    NULL,
-    jsonb_build_array(
-        jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6B Dish')), 'quantity', 1)
-    )
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        SELECT sp_place_order(
+            (SELECT branch_id FROM branch WHERE branch_code = 'T6B1'),
+            'ONLINE',
+            (SELECT table_id FROM restaurant_table WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T6B1') AND table_no = 1),
+            'Customer One', '03001234567', NULL, NULL,
+            jsonb_build_array(
+                jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6B Dish')), 'quantity', 1)
+            )
+        )
+    $sql$,
+    'P0001',
+    '6b online order cannot have a table'
 );
 ROLLBACK;
 
@@ -525,13 +588,21 @@ SELECT sp_place_order(
     )
 ) AS order_id;
 
-SELECT sp_advance_line(
-    (SELECT order_item_id
-     FROM order_item
-     WHERE order_id = (SELECT order_id FROM tmp_t7b_order)
-     LIMIT 1),
-    'READY',
-    (SELECT employee_id FROM employee WHERE username = 't7b_chef')
+SELECT pg_temp.assert_expected_sqlstate(
+    $sql$
+        SELECT sp_advance_line(
+            (SELECT order_item_id
+             FROM order_item
+             WHERE order_id = (SELECT order_id FROM tmp_t7b_order)
+             LIMIT 1),
+            'READY',
+            (SELECT employee_id FROM employee WHERE username = 't7b_chef')
+        )
+    $sql$,
+    'P0001',
+    '7b invalid meat-line transition'
 );
 
 ROLLBACK;
+
+DROP FUNCTION pg_temp.assert_expected_sqlstate(TEXT, TEXT, TEXT);
