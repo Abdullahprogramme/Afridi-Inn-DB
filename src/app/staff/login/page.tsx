@@ -2,15 +2,17 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Utensils, Eye, EyeOff, Lock, User } from 'lucide-react';
+import { Utensils, Eye, EyeOff } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { apiClient, USE_MOCKS } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function StaffLoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState('tariq_mgr');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState('Afridi@2026');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -21,15 +23,15 @@ export default function StaffLoginPage() {
     setIsLoading(true);
 
     try {
-      // Step F5: Mock until Person 3 passes Step 10
-      if (!username || !password) {
+      if (!username.trim() || !password) {
         throw new Error('Please enter both username and password.');
       }
 
-      // Simulate network request
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Successfully authenticated
+      const { employee } = await apiClient.login(username.trim(), password);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('afridi_staff_profile', JSON.stringify(employee));
+      }
+      toast.success(`Welcome back, ${employee.full_name}`);
       router.push('/staff');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Invalid credentials.');
@@ -83,6 +85,7 @@ export default function StaffLoginPage() {
               />
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-9 text-stone-400 hover:text-stone-600"
               >
@@ -90,18 +93,26 @@ export default function StaffLoginPage() {
               </button>
             </div>
 
-            <Button
-              type="submit"
-              className="w-full mt-2"
-              isLoading={isLoading}
-            >
+            <Button type="submit" className="w-full mt-2" isLoading={isLoading}>
               Sign In to Staff Portal
             </Button>
           </form>
 
-          <div className="mt-6 p-3 rounded-md bg-[#F3EEE6] text-xs text-[#57534E] text-center">
-            <p className="font-semibold text-stone-700">Sample Credentials (Demo):</p>
-            <p className="mt-0.5">Username: <span className="font-mono">tariq_mgr</span> · Password: <span className="font-mono">password123</span></p>
+          <div className="mt-6 p-3 rounded-md bg-[#F3EEE6] text-xs text-[#57534E] text-center space-y-1">
+            <p className="font-semibold text-stone-700">
+              Seeded Staff Accounts ({USE_MOCKS ? 'Mock Mode' : 'Live DB'}):
+            </p>
+            <p>
+              Owner: <span className="font-mono">junaid_owner</span> · Manager:{' '}
+              <span className="font-mono">tariq_mgr</span>
+            </p>
+            <p>
+              Cashier: <span className="font-mono">kamran_cashier</span> · Chef:{' '}
+              <span className="font-mono">shafi_chef</span>
+            </p>
+            <p>
+              Password: <span className="font-mono font-semibold">Afridi@2026</span>
+            </p>
           </div>
         </CardContent>
       </Card>

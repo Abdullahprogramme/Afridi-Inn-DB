@@ -27,10 +27,12 @@ export function StaffSidebar({
   currentRole = 'MANAGER',
   userName = 'Tariq Mehmood',
   branchCode = 'KHI1',
+  onSignOut,
 }: {
   currentRole?: EmployeeRole;
   userName?: string;
   branchCode?: string;
+  onSignOut?: () => void;
 }) {
   const pathname = usePathname();
 
@@ -163,13 +165,24 @@ export function StaffSidebar({
 
       {/* Logout button */}
       <div className="p-4 border-t border-stone-800">
-        <Link
-          href="/staff/login"
-          className="flex items-center gap-2.5 px-3 py-2 text-sm text-stone-400 hover:text-rose-400 rounded-md hover:bg-stone-900 transition-colors"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
-        </Link>
+        {onSignOut ? (
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-stone-400 hover:text-rose-400 rounded-md hover:bg-stone-900 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign Out</span>
+          </button>
+        ) : (
+          <Link
+            href="/staff/login"
+            className="flex items-center gap-2.5 px-3 py-2 text-sm text-stone-400 hover:text-rose-400 rounded-md hover:bg-stone-900 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sign Out</span>
+          </Link>
+        )}
       </div>
     </aside>
   );

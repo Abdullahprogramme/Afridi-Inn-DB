@@ -248,21 +248,35 @@ INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Regular', 1500.00
 FROM menu_item WHERE item_name = 'T5 Tikka';
 
+-- Store the generated ID in a temporary table; pgAdmin Query Tool does not
+-- support psql-style named variables.
+CREATE TEMP TABLE tmp_t5_order AS
 SELECT sp_place_order(
     (SELECT branch_id FROM branch WHERE branch_code = 'T501'),
     'DINE_IN',
-    (SELECT table_id FROM restaurant_table WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T501') AND table_no = 1),
+    (SELECT table_id
+     FROM restaurant_table
+     WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T501')
+       AND table_no = 1),
     NULL,
     NULL,
     NULL,
     NULL,
     jsonb_build_array(
         jsonb_build_object(
-            'size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T5 Tikka')),
+            'size_id', (
+                SELECT size_id
+                FROM menu_item_size
+                WHERE menu_item_id = (
+                    SELECT menu_item_id
+                    FROM menu_item
+                    WHERE item_name = 'T5 Tikka'
+                )
+            ),
             'quantity', 2
         )
     )
-) AS created_order_id \gset
+) AS order_id;
 
 UPDATE menu_item_size
 SET price = 2500.00
@@ -276,7 +290,7 @@ SELECT
 FROM order_item oi
 JOIN menu_item_size mis ON mis.size_id = oi.size_id
 JOIN v_order_totals vt ON vt.order_id = oi.order_id
-WHERE oi.order_id = :created_order_id;
+WHERE oi.order_id = (SELECT order_id FROM tmp_t5_order);
 
 ROLLBACK;
 
@@ -387,6 +401,8 @@ INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Half', 2200.00
 FROM menu_item WHERE item_name = 'T7 Mutton Handi';
 
+-- Store generated IDs in temporary tables for use throughout this test.
+CREATE TEMP TABLE tmp_t7_order AS
 SELECT sp_place_order(
     (SELECT branch_id FROM branch WHERE branch_code = 'T701'),
     'ONLINE',
@@ -397,23 +413,37 @@ SELECT sp_place_order(
     'Extra ginger',
     jsonb_build_array(
         jsonb_build_object(
-            'size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T7 Mutton Handi')),
+            'size_id', (
+                SELECT size_id
+                FROM menu_item_size
+                WHERE menu_item_id = (
+                    SELECT menu_item_id
+                    FROM menu_item
+                    WHERE item_name = 'T7 Mutton Handi'
+                )
+            ),
             'quantity', 1
         )
     )
-) AS order_id \gset
+) AS order_id;
 
 SELECT order_status, tracking_token IS NOT NULL AS has_token
-FROM customer_order WHERE order_id = :order_id;
+FROM customer_order
+WHERE order_id = (SELECT order_id FROM tmp_t7_order);
 
 SELECT sp_confirm_online_order(
-    :order_id,
+    (SELECT order_id FROM tmp_t7_order),
     (SELECT employee_id FROM employee WHERE username = 't7_cashier')
 );
-SELECT order_status FROM customer_order WHERE order_id = :order_id;
+SELECT order_status
+FROM customer_order
+WHERE order_id = (SELECT order_id FROM tmp_t7_order);
 
-SELECT order_item_id INTO TEMP TABLE tmp_t7_item
-FROM order_item WHERE order_id = :order_id LIMIT 1;
+CREATE TEMP TABLE tmp_t7_item AS
+SELECT order_item_id
+FROM order_item
+WHERE order_id = (SELECT order_id FROM tmp_t7_order)
+LIMIT 1;
 
 SELECT sp_advance_line(
     (SELECT order_item_id FROM tmp_t7_item),
@@ -430,22 +460,22 @@ SELECT sp_advance_line(
     'READY',
     (SELECT employee_id FROM employee WHERE username = 't7_chef')
 );
-SELECT order_status FROM customer_order WHERE order_id = :order_id;
+SELECT order_status FROM customer_order WHERE order_id = (SELECT order_id FROM tmp_t7_order);
 
 SELECT sp_dispatch_order(
-    :order_id,
+    (SELECT order_id FROM tmp_t7_order),
     (SELECT employee_id FROM employee WHERE username = 't7_disp')
 );
-SELECT order_status FROM customer_order WHERE order_id = :order_id;
+SELECT order_status FROM customer_order WHERE order_id = (SELECT order_id FROM tmp_t7_order);
 
 SELECT sp_cancel_order(
-    :order_id,
+    (SELECT order_id FROM tmp_t7_order),
     (SELECT employee_id FROM employee WHERE username = 't7_mgr'),
     'Customer cancelled delivery request'
 );
-SELECT order_status, cancellation_reason FROM customer_order WHERE order_id = :order_id;
+SELECT order_status, cancellation_reason FROM customer_order WHERE order_id = (SELECT order_id FROM tmp_t7_order);
 
-DROP TABLE IF EXISTS tmp_t7_item;
+-- ROLLBACK also removes the temporary tables created inside this transaction.
 ROLLBACK;
 
 -- Subtest 7b (Expected FAIL: invalid jump PENDING -> READY on meat line):
@@ -470,6 +500,7 @@ INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Full', 3000.00
 FROM menu_item WHERE item_name = 'T7B Beef';
 
+CREATE TEMP TABLE tmp_t7b_order AS
 SELECT sp_place_order(
     (SELECT branch_id FROM branch WHERE branch_code = 'T7B1'),
     'ONLINE',
@@ -479,12 +510,26 @@ SELECT sp_place_order(
     NULL,
     NULL,
     jsonb_build_array(
-        jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T7B Beef')), 'quantity', 1)
+        jsonb_build_object(
+            'size_id', (
+                SELECT size_id
+                FROM menu_item_size
+                WHERE menu_item_id = (
+                    SELECT menu_item_id
+                    FROM menu_item
+                    WHERE item_name = 'T7B Beef'
+                )
+            ),
+            'quantity', 1
+        )
     )
-) AS bad_order_id \gset
+) AS order_id;
 
 SELECT sp_advance_line(
-    (SELECT order_item_id FROM order_item WHERE order_id = :bad_order_id LIMIT 1),
+    (SELECT order_item_id
+     FROM order_item
+     WHERE order_id = (SELECT order_id FROM tmp_t7b_order)
+     LIMIT 1),
     'READY',
     (SELECT employee_id FROM employee WHERE username = 't7b_chef')
 );

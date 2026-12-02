@@ -134,8 +134,8 @@ export interface CustomerOrder {
   created_at: string;
   updated_at: string;
   // Joins & Details
-  customer_name?: string;
-  customer_phone?: string;
+  customer_name?: string | null;
+  customer_phone?: string | null;
   table_no?: number | null;
   branch_code?: string;
   items?: OrderItem[];
@@ -180,6 +180,19 @@ export interface CustomerFeedback {
   rating: number; // 1 to 5
   comments?: string | null;
   submitted_at: string;
+}
+
+export interface FeedbackListResponse {
+  summary: {
+    average_rating: number;
+    total_reviews: number;
+  };
+  feedback: Array<
+    CustomerFeedback & {
+      bill_number?: string;
+      customer_name?: string;
+    }
+  >;
 }
 
 // -----------------------------------------------------------------------------
@@ -242,6 +255,21 @@ export interface KitchenQueueItem {
   waiting_minutes: number;
 }
 
+export interface DispatchQueueItem {
+  order_id: number;
+  branch_id: number;
+  bill_number: string;
+  order_channel: OrderChannel;
+  table_id: number | null;
+  table_no: number | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  items_count: number;
+  special_instructions: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SalesReportItem {
   order_date: string;
   branch_id: number;
@@ -269,6 +297,24 @@ export interface OrderTrackingInfo {
   updated_at: string;
 }
 
+export interface PublicTrackingPayload {
+  tracking: OrderTrackingInfo;
+  items: Array<{
+    order_item_id: number;
+    item_name: string;
+    size_label: string;
+    quantity: number;
+    unit_price_at_order: number;
+    line_status: LineStatus;
+    add_ons: Array<{
+      add_on_name: string;
+      quantity: number;
+      unit_price_at_order: number;
+    }>;
+  }>;
+  totals: OrderTotals;
+}
+
 // -----------------------------------------------------------------------------
 // Client & Form Inputs
 // -----------------------------------------------------------------------------
@@ -287,11 +333,21 @@ export interface PlaceOrderItemInput {
 
 export interface PlaceOrderInput {
   branch_id: number;
+  branch_code?: string;
   channel: OrderChannel;
   table_id?: number | null;
   customer_name?: string;
   customer_phone?: string;
+  payment_method?: 'Online' | 'Cash';
   employee_id?: number | null;
   instructions?: string;
   items: PlaceOrderItemInput[];
+}
+
+export interface PlaceOrderResponse {
+  order_id: number;
+  bill_number: string;
+  tracking_token: string | null;
+  order_status: OrderStatus;
+  grand_total: number;
 }

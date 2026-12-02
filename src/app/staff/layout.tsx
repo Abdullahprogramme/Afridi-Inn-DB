@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { StaffSidebar } from '@/components/layout/StaffSidebar';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
+import { Employee } from '@/types';
+import { apiClient } from '@/lib/api-client';
 
 export default function StaffLayout({
   children,
@@ -11,7 +13,52 @@ export default function StaffLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const isLoginPage = pathname === '/staff/login';
+
+  const [staff, setStaff] = useState<{
+    role: Employee['role'];
+    full_name: string;
+    branch_code: string;
+  }>({
+    role: 'MANAGER',
+    full_name: 'Tariq Mehmood',
+    branch_code: 'KHI1',
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = localStorage.getItem('afridi_staff_profile');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Employee;
+        setStaff({
+          role: parsed.role || 'MANAGER',
+          full_name: parsed.full_name || 'Staff Member',
+          branch_code:
+            parsed.branch_id === null
+              ? 'HQ'
+              : parsed.branch_id === 2
+                ? 'KHI2'
+                : 'KHI1',
+        });
+      } catch {
+        // Ignore malformed storage
+      }
+    }
+  }, [pathname]);
+
+  const handleSignOut = async () => {
+    try {
+      await apiClient.logout();
+    } catch {
+      // ignore
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('afridi_staff_profile');
+    }
+    router.push('/staff/login');
+  };
 
   if (isLoginPage) {
     return <div className="min-h-screen bg-[#FAF7F2]">{children}</div>;
@@ -20,8 +67,13 @@ export default function StaffLayout({
   return (
     <div className="flex min-h-screen bg-[#FAF7F2]">
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex">
-        <StaffSidebar currentRole="MANAGER" userName="Tariq Mehmood" branchCode="KHI1" />
+      <div className="hidden md:flex no-print">
+        <StaffSidebar
+          currentRole={staff.role}
+          userName={staff.full_name}
+          branchCode={staff.branch_code}
+          onSignOut={handleSignOut}
+        />
       </div>
 
       {/* Main Content Area */}

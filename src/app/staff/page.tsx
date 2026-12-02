@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ShoppingBag,
@@ -13,103 +13,175 @@ import {
   ChefHat,
   Truck,
   Armchair,
-  Receipt,
   BarChart3,
+  BookOpen,
   Layers,
+  Users,
+  Store,
   ArrowRight,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/shared/StatusBadge';
-import { formatMoney } from '@/lib/constants';
-import { mockOrders } from '@/lib/mocks';
+import { formatMoney, ROLE_MAP } from '@/lib/constants';
+import { apiClient } from '@/lib/api-client';
 import { formatOrderTime } from '@/lib/utils';
+import { CustomerOrder, Employee, EmployeeRole } from '@/types';
 
 export default function StaffHomePage() {
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [role, setRole] = useState<EmployeeRole>('MANAGER');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem('afridi_staff_profile');
+      if (raw) {
+        try {
+          const emp = JSON.parse(raw) as Employee;
+          if (emp.role) setRole(emp.role);
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    apiClient
+      .getOrders()
+      .then((data) => setOrders(data))
+      .catch(() => setOrders([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const activeCount = orders.filter(
+    (o) => !['COMPLETED', 'CANCELLED'].includes(o.order_status)
+  ).length;
+  const completedOrders = orders.filter((o) => o.order_status === 'COMPLETED');
+  const revenueToday = completedOrders.reduce(
+    (sum, o) => sum + (o.totals?.grand_total ?? 0),
+    0
+  );
+
   const statCards = [
     {
-      label: "Today's Orders",
-      value: '24',
+      label: 'Total Orders',
+      value: loading ? '...' : String(orders.length),
       icon: ShoppingBag,
       color: 'text-[#C2410C]',
       bg: 'bg-orange-50',
     },
     {
       label: 'Active in Kitchen',
-      value: '7',
+      value: loading ? '...' : String(activeCount),
       icon: Clock,
       color: 'text-[#A16207]',
       bg: 'bg-amber-50',
     },
     {
-      label: 'Completed Today',
-      value: '16',
+      label: 'Completed Orders',
+      value: loading ? '...' : String(completedOrders.length),
       icon: CheckCircle2,
       color: 'text-[#15803D]',
       bg: 'bg-green-50',
     },
     {
       label: 'Simulated Revenue',
-      value: formatMoney(48650),
+      value: loading ? '...' : formatMoney(revenueToday),
       icon: TrendingUp,
       color: 'text-[#0369A1]',
       bg: 'bg-sky-50',
     },
   ];
 
-  const quickShortcuts = [
+  const allShortcuts = [
     {
       title: 'New Dine-In Order',
-      description: 'Take guest order and send straight to kitchen',
+      description: 'Select table and send dishes straight to the kitchen',
       href: '/staff/orders/new',
       icon: PlusCircle,
+      roles: ['OWNER', 'MANAGER', 'GRO', 'CASHIER', 'ORDER_TAKER', 'WAITER'],
     },
     {
-      title: 'Active Orders',
-      description: 'View active tables and online takeaway queue',
+      title: 'Active Orders & Online Queue',
+      description: 'Confirm online orders, modify lines, or generate bills',
       href: '/staff/orders',
       icon: ClipboardList,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER', 'GRO', 'CASHIER', 'ORDER_TAKER', 'WAITER'],
     },
     {
       title: 'Butcher Queue',
-      description: 'Process meat cuts for Shinwari & BBQ dishes',
+      description: 'Process fresh meat cuts for Shinwari & BBQ dishes',
       href: '/staff/butcher',
       icon: UtensilsCrossed,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER', 'BUTCHER'],
     },
     {
       title: 'Kitchen & Grill',
       description: 'Live grill and handi cooking stations',
       href: '/staff/kitchen',
       icon: ChefHat,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER', 'CHEF'],
     },
     {
       title: 'Dispatch Station',
-      description: 'Hand over ready orders for tables or takeaway',
+      description: 'Hand over ready orders for tables or online customers',
       href: '/staff/dispatch',
       icon: Truck,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER', 'DISPATCH'],
     },
     {
       title: 'Floor Tables',
-      description: 'View table seating and capacity status',
+      description: 'Manage table seating, availability, and capacity',
       href: '/staff/tables',
       icon: Armchair,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER', 'GRO'],
     },
     {
       title: 'Sales & Reports',
-      description: 'Daily revenue, dish popularity, and ratings',
+      description: 'Daily revenue analytics, item popularity, and feedback',
       href: '/staff/reports',
       icon: BarChart3,
+      roles: ['OWNER', 'MANAGER', 'FB_MANAGER'],
+    },
+    {
+      title: 'Menu Admin',
+      description: 'Manage categories, dishes, sizes, and prices',
+      href: '/staff/menu',
+      icon: BookOpen,
+      roles: ['OWNER'],
+    },
+    {
+      title: 'Add-Ons Admin',
+      description: 'Configure raita, salad, sauces, and add-on pricing',
+      href: '/staff/add-ons',
+      icon: Layers,
+      roles: ['OWNER'],
+    },
+    {
+      title: 'Staff Roster',
+      description: 'Manage employee accounts, roles, and active status',
+      href: '/staff/employees',
+      icon: Users,
+      roles: ['OWNER'],
+    },
+    {
+      title: 'Branches Admin',
+      description: 'Configure restaurant locations and contact details',
+      href: '/staff/branches',
+      icon: Store,
+      roles: ['OWNER'],
     },
   ];
 
+  const roleShortcuts = allShortcuts.filter((s) => s.roles.includes(role));
+
   return (
     <div className="space-y-8">
-      {/* Page Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-          Manager Workspace
+          {ROLE_MAP[role]?.title || role} Workspace
         </h1>
         <p className="mt-1 text-sm text-[#57534E]">
-          Overview of live floor activity, kitchen queues, and daily branch performance.
+          Overview of live floor activity, kitchen queues, and branch operations.
         </p>
       </div>
 
@@ -141,7 +213,7 @@ export default function StaffHomePage() {
       <div>
         <h2 className="text-lg font-bold text-[#1C1917] mb-3">Workflow Stations</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {quickShortcuts.map((s, idx) => {
+          {roleShortcuts.map((s, idx) => {
             const Icon = s.icon;
             return (
               <Link
@@ -194,10 +266,13 @@ export default function StaffHomePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E7E0D6]">
-                {mockOrders.map((order) => (
+                {orders.slice(0, 10).map((order) => (
                   <tr key={order.order_id} className="hover:bg-[#FAF7F2] transition-colors">
                     <td className="px-4 py-3 font-mono font-medium text-xs text-[#1C1917]">
-                      <Link href={`/staff/orders/${order.order_id}`} className="hover:underline text-[#C2410C]">
+                      <Link
+                        href={`/staff/orders/${order.order_id}`}
+                        className="hover:underline text-[#C2410C]"
+                      >
                         {order.bill_number}
                       </Link>
                     </td>
@@ -208,7 +283,7 @@ export default function StaffHomePage() {
                     </td>
                     <td className="px-4 py-3 text-xs text-[#57534E]">
                       {order.order_channel === 'DINE_IN'
-                        ? `Table ${order.table_no}`
+                        ? `Table ${order.table_no ?? order.table_id}`
                         : order.customer_name || 'Online Guest'}
                     </td>
                     <td className="px-4 py-3 text-xs text-stone-500 font-mono">
@@ -222,6 +297,13 @@ export default function StaffHomePage() {
                     </td>
                   </tr>
                 ))}
+                {!loading && orders.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-6 text-center text-xs text-stone-500">
+                      No orders found for this branch yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

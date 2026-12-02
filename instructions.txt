@@ -1429,4 +1429,27 @@ List everything done here. After each task completion update this list.
    - F6: Complete customer experience: Landing page (/), Full Menu with categories & search (/menu), Online Ordering with customization modal & live Cart (/order), Confirmation screen with token copy (/order/confirmed), Live Order Tracking with StatusStepper (/track & /track/[token]), Customer Feedback form (/feedback/[token]).
    - Vitest unit tests passed (7/7 tests passing). Next.js production build verified for all 24 routes.
 
+10. Person 3 (Backend B — Huzaifa, commits 374bd5e & d47d5a5) completed C1-C5 + unit tests:
+    - C1: docs/api-contract-platform.md written covering auth, menu, tables, billing, payments, feedback, reports, employees, and branches.
+    - C2: db/04_seed.sql created (2 branches KHI1/KHI2, 20 staff covering all roles with shared bcrypt hash for Afridi@2026 + 1 inactive account, 8 menu categories, 18 items, 24 sizes, 8 add-ons, 17 tables avoiding multiples of 10).
+    - C3: db/05b_tests_constraints.sql created (15 constraint & integrity tests; note: Tests 11 & 14 reference table_id=1 which is Occupied after db/04b_seed_orders.sql).
+    - C4: Auth & DB infrastructure — src/lib/db/tx.ts, src/lib/db/errors.ts, src/lib/auth/session.ts, guards.ts, roles.ts, password.ts, src/middleware.ts, POST /api/auth/login (rate-limited) & logout.
+    - C5: Platform queries, zod validators, and API routes — branch.ts, employee.ts, menu.ts, tables.ts, payments.ts, feedback.ts, reports.ts; routes for /api/menu/**, /api/tables, /api/orders/[id]/bill, /api/orders/[id]/pay, /api/feedback, /api/reports/sales, /api/employees, /api/branches; plus tests/unit/validators.test.ts (6 tests).
+    - Remaining for Person 3: export docs/postman/platform.json, Step 10 cross-check of Person 2's slice (C6/C7), and C8 (UI testing, EXPLAIN ANALYZE, report Section 5).
+
+11. Person 2 (Backend A — Fatima, commit 17fa287) completed B1-B4 + unit tests:
+    - B1: docs/api-contract-orders.md created (global conventions; route details documented via code & docs/postman/orders.json).
+    - B2: db/05a_tests_triggers_procedures.sql created (bill numbering, advisory-lock concurrency, cancel approver trigger, post-bill item lock, price snapshot, channel rules, end-to-end sp_* transitions).
+    - B3: db/04b_seed_orders.sql created (6 customers, 17 orders across all 8 statuses at KHI1 & KHI2 via sp_* procedures, plus payments and feedback).
+    - B4: Orders query layer, validators, and API routes — src/lib/api/order-http.ts, src/lib/queries/orders.ts & customer.ts, src/lib/validators/orders.ts; routes for /api/orders, /api/orders/online, /api/orders/[id], confirm, lines/[lineId], dispatch, cancel, /api/queues/(butcher|kitchen|dispatch), /api/tracking/[token]; docs/postman/orders.json; plus tests/unit/orders.validators.test.ts (9 tests).
+    - Remaining for Person 2: Step 10 self-check & cross-check of Person 3's slice (B5/B6), and B7 (UI testing, status-transition tests, report Section 5).
+
+12. F7, F8, F9, F10, F11 completed (Person 1 — Abdullah):
+    - Shared & API alignment: added src/hooks/usePolling.ts (visibility-aware 5s polling), OrderStatusStepper, CancelOrderDialog, ItemCustomizationDialog, RevenueChart (dynamic Recharts), @media print & prefers-reduced-motion styles in globals.css, and aligned src/types/index.ts, src/lib/mocks/index.ts, and src/lib/api-client.ts with Person 2 & 3 contracts (preserving NEXT_PUBLIC_USE_MOCKS toggle).
+    - F7: Built /staff/orders (tabs, Confirm online action, mobile cards), /staff/orders/new (table chip grid, reusable menu picker, live ticket), and /staff/orders/[id] (StatusStepper, modify/remove/add lines before BILLED, CancelOrderDialog with MANAGER/GRO signature).
+    - F8: Built /staff/butcher, /staff/kitchen, and /staff/dispatch with dark-friendly 56px action cards, waiting >15m badge, and 5s polling.
+    - F9: Built /staff/billing/[id] (printable bill card, Generate Bill, simulated Cash/Card/Online PaymentPanel, Print button) and /staff/tables (floor tiles, Available/Reserved toggle, non-multiple-of-10 validation).
+    - F10: Built Owner screens /staff/menu, /staff/add-ons, /staff/employees, and /staff/branches.
+    - F11: Built Manager screen /staff/reports (filters, StatCards, Sales by Item table, dynamic Recharts Daily Revenue chart, Orders tab, Feedback summary & comments, CSV export).
+
 ================================================================================

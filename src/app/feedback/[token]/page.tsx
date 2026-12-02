@@ -3,8 +3,9 @@
 import React, { use, useState } from 'react';
 import Link from 'next/link';
 import { Star, CheckCircle2 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 
 export default function CustomerFeedbackPage({
@@ -22,11 +23,15 @@ export default function CustomerFeedbackPage({
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await new Promise((r) => setTimeout(r, 500));
+      await apiClient.submitFeedback({
+        tracking_token: token,
+        rating,
+        comments: comments.trim() || undefined,
+      });
       setSubmitted(true);
       toast.success('Thank you! Your feedback has been received.');
-    } catch {
-      toast.error('Could not submit feedback.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not submit feedback.');
     } finally {
       setIsSubmitting(false);
     }
@@ -66,23 +71,25 @@ export default function CustomerFeedbackPage({
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Star Rating Group */}
           <div className="text-center">
             <label className="block text-xs font-semibold text-stone-700 mb-2">
               Overall Rating
             </label>
-            <div className="flex justify-center gap-2">
+            <div className="flex justify-center gap-2" role="radiogroup" aria-label="Star rating">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
+                  role="radio"
+                  aria-checked={rating === star}
+                  aria-label={`${star} star${star > 1 ? 's' : ''}`}
                   onClick={() => setRating(star)}
-                  className="p-1 text-stone-300 hover:text-amber-400 focus:outline-none transition-colors"
+                  className="p-1 text-stone-300 hover:text-amber-500 focus:outline-none focus:ring-2 focus:ring-[#C2410C] rounded transition-colors"
                 >
                   <Star
                     className={`w-8 h-8 ${
                       star <= rating
-                        ? 'text-amber-500 fill-amber-500'
+                        ? 'text-[#A16207] fill-[#A16207]'
                         : 'text-stone-300'
                     }`}
                   />
@@ -98,10 +105,9 @@ export default function CustomerFeedbackPage({
             </p>
           </div>
 
-          {/* Comments */}
           <div>
             <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Comments & Suggestions (Optional, max 500 chars)
+              Comments &amp; Suggestions (Optional, max 500 chars)
             </label>
             <textarea
               maxLength={500}

@@ -1,21 +1,13 @@
 'use client';
 
-import React, { use, useEffect, useState } from 'react';
+import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  CheckCircle2,
-  Clock,
-  Utensils,
-  Truck,
-  Receipt,
-  AlertTriangle,
-  Star,
-  RefreshCw,
-} from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Star, RefreshCw } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/shared/StatusBadge';
-import { OrderTrackingInfo, OrderStatus } from '@/types';
+import { OrderStatusStepper } from '@/components/orders/OrderStatusStepper';
+import { PublicTrackingPayload } from '@/types';
 import { apiClient } from '@/lib/api-client';
 import { formatMoney } from '@/lib/constants';
 import { formatOrderTime } from '@/lib/utils';
@@ -26,57 +18,25 @@ export default function TrackLivePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
-  const [order, setOrder] = useState<OrderTrackingInfo | null>(null);
+  const [payload, setPayload] = useState<PublicTrackingPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const fetchTracking = async () => {
+  const fetchTracking = useCallback(async () => {
     try {
-      const data = await apiClient.getOrderByTrackingToken(token);
-      setOrder(data);
+      const data = await apiClient.getPublicTracking(token);
+      setPayload(data);
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     fetchTracking();
-    const interval = setInterval(fetchTracking, 10000); // 10s auto-refresh per spec
+    const interval = setInterval(fetchTracking, 10000);
     return () => clearInterval(interval);
-  }, [token]);
-
-  // Stepper definitions
-  const steps: { key: string; label: string; icon: React.ElementType }[] = [
-    { key: 'RECEIVED', label: 'Received', icon: Clock },
-    { key: 'PREPARING', label: 'Preparing', icon: Utensils },
-    { key: 'READY', label: 'Ready', icon: CheckCircle2 },
-    { key: 'ON_THE_WAY', label: 'On The Way', icon: Truck },
-    { key: 'BILLED', label: 'Billed', icon: Receipt },
-    { key: 'COMPLETED', label: 'Completed', icon: CheckCircle2 },
-  ];
-
-  const getStepIndex = (status?: OrderStatus) => {
-    switch (status) {
-      case 'PLACED':
-        return 0;
-      case 'AT_BUTCHER':
-      case 'AT_CHEF':
-        return 1;
-      case 'READY':
-        return 2;
-      case 'DISPATCHED':
-        return 3;
-      case 'BILLED':
-        return 4;
-      case 'COMPLETED':
-        return 5;
-      default:
-        return 0;
-    }
-  };
-
-  const currentStep = getStepIndex(order?.order_status);
+  }, [fetchTracking]);
 
   if (loading) {
     return (
@@ -86,26 +46,28 @@ export default function TrackLivePage({
     );
   }
 
-  if (!order) {
+  if (!payload) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
         <h2 className="text-xl font-bold text-stone-800">Order Not Found</h2>
         <p className="text-sm text-stone-500">
-          We could not find an active order matching token: <span className="font-mono">{token}</span>
+          We could not find an active order matching token:{' '}
+          <span className="font-mono">{token}</span>
         </p>
         <Link href="/track">
-          <Button variant="secondary" size="sm">Try another code</Button>
+          <Button variant="secondary" size="sm">
+            Try another code
+          </Button>
         </Link>
       </div>
     );
   }
 
-  const isCancelled = order.order_status === 'CANCELLED';
-  const isCompleted = order.order_status === 'COMPLETED';
+  const { tracking, items, totals } = payload;
+  const isCompleted = tracking.order_status === 'COMPLETED';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
-      {/* Top Header Card */}
+    <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
       <Card className="p-6 border-[#E7E0D6]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E7E0D6]">
           <div>
@@ -114,16 +76,16 @@ export default function TrackLivePage({
             </span>
             <div className="flex items-center gap-3 mt-1">
               <h1 className="text-xl font-bold font-mono text-[#1C1917]">
-                {order.bill_number}
+                {tracking.bill_number}
               </h1>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-stone-100 font-semibold text-stone-700">
-                {order.order_channel}
+                {tracking.order_channel}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <StatusBadge status={order.order_status} type="order" />
+            <StatusBadge status={tracking.order_status} type="order" />
             <button
               onClick={() => {
                 setIsRefreshing(true);
@@ -137,65 +99,50 @@ export default function TrackLivePage({
           </div>
         </div>
 
-        {/* Cancellation Notice Banner */}
-        {isCancelled && (
-          <div className="mt-4 p-4 rounded-lg bg-[#FEE2E2] border border-[#FECACA] flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[#B91C1C] shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-sm text-[#B91C1C]">Order Cancelled</p>
-              <p className="text-xs text-[#B91C1C] mt-0.5">
-                Reason: {order.cancellation_reason || 'Cancelled by branch manager'}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Horizontal Status Stepper */}
-        {!isCancelled && (
-          <div className="pt-8 pb-4">
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-              {steps.map((step, idx) => {
-                const Icon = step.icon;
-                const isPassed = currentStep > idx;
-                const isCurrent = currentStep === idx;
-                return (
-                  <div key={step.key} className="flex flex-col items-center text-center">
-                    <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center mb-2 border transition-colors ${
-                        isPassed
-                          ? 'bg-[#15803D] text-white border-[#15803D]'
-                          : isCurrent
-                          ? 'bg-[#C2410C] text-white border-[#C2410C] ring-4 ring-[#FFEDD5]'
-                          : 'bg-white text-stone-400 border-[#D6CEC2]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <span
-                      className={`text-xs font-semibold ${
-                        isCurrent
-                          ? 'text-[#C2410C]'
-                          : isPassed
-                          ? 'text-[#15803D]'
-                          : 'text-[#78716C]'
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <div className="pt-6 pb-2">
+          <OrderStatusStepper
+            status={tracking.order_status}
+            cancellationReason={tracking.cancellation_reason}
+          />
+        </div>
 
         <div className="mt-4 pt-4 border-t border-[#E7E0D6] flex justify-between text-xs text-stone-500">
-          <span>Placed: {formatOrderTime(order.created_at)}</span>
+          <span>Placed: {formatOrderTime(tracking.created_at)}</span>
           <span>Auto-refreshes every 10 seconds</span>
         </div>
       </Card>
 
-      {/* Completed Rating Banner */}
+      {/* Order Items & Total */}
+      <Card className="p-6 border-[#E7E0D6] space-y-4">
+        <h2 className="text-base font-bold text-[#1C1917]">Order Summary</h2>
+        <div className="divide-y divide-[#E7E0D6]">
+          {items.map((item) => (
+            <div key={item.order_item_id} className="py-3 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[#1C1917]">
+                  {item.quantity}x {item.item_name}{' '}
+                  <span className="text-xs font-normal text-stone-500">
+                    ({item.size_label})
+                  </span>
+                </p>
+                {item.add_ons.map((ao, idx) => (
+                  <p key={idx} className="text-xs text-stone-500">
+                    + {ao.quantity}x {ao.add_on_name} ({formatMoney(ao.unit_price_at_order)})
+                  </p>
+                ))}
+              </div>
+              <span className="font-mono text-sm font-semibold text-[#1C1917]">
+                {formatMoney(item.quantity * item.unit_price_at_order)}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="pt-3 border-t border-[#E7E0D6] flex justify-between items-center text-base font-extrabold">
+          <span>Grand Total</span>
+          <span className="font-mono text-[#C2410C]">{formatMoney(totals.grand_total)}</span>
+        </div>
+      </Card>
+
       {isCompleted && (
         <Card className="p-6 bg-[#FFEDD5]/30 border-[#FED7AA] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -203,9 +150,7 @@ export default function TrackLivePage({
               <Star className="w-5 h-5 fill-current" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-[#1C1917]">
-                How was your meal?
-              </h3>
+              <h3 className="font-bold text-sm text-[#1C1917]">How was your meal?</h3>
               <p className="text-xs text-[#57534E]">
                 Rate your dining experience to help us maintain authentic quality.
               </p>

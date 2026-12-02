@@ -1,91 +1,54 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Minus, Trash2, ShoppingBag, Check } from 'lucide-react';
-import { mockMenuItems, mockAddOns, mockCategories } from '@/lib/mocks';
-import { FullMenuItem, AddOn } from '@/types';
+import { Plus, Minus, Trash2, ShoppingBag } from 'lucide-react';
+import { FullMenuItem, AddOn, MenuCategory } from '@/types';
 import { formatMoney } from '@/lib/constants';
 import { isValidPakistaniPhone } from '@/lib/utils';
-import { useCart, CartLineItem } from '@/hooks/useCart';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { apiClient } from '@/lib/api-client';
+import { useCart } from '@/hooks/useCart';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Dialog } from '@/components/ui/Dialog';
 import { SimulatedPaymentBadge } from '@/components/shared/SimulatedPaymentBadge';
+import {
+  ItemCustomizationDialog,
+  CustomizedCartSelection,
+} from '@/components/menu/ItemCustomizationDialog';
 import { toast } from 'sonner';
 
 export default function OnlineOrderPage() {
   const router = useRouter();
-  const { items: cartItems, addItem, removeItem, updateQuantity, subtotal } = useCart();
+  const { items: cartItems, addItem, removeItem, updateQuantity, subtotal, clearCart } = useCart();
 
-  // Active Category filter
+  const [menuItems, setMenuItems] = useState<FullMenuItem[]>([]);
+  const [categories, setCategories] = useState<MenuCategory[]>([]);
+  const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [selectedCat, setSelectedCat] = useState<number | null>(null);
-
-  // Dialog State for adding item
   const [modalItem, setModalItem] = useState<FullMenuItem | null>(null);
-  const [selectedSize, setSelectedSize] = useState<FullMenuItem | null>(null);
-  const [selectedAddOns, setSelectedAddOns] = useState<{ [id: number]: number }>({});
-  const [itemNotes, setItemNotes] = useState('');
 
-  // Checkout inputs
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Online'>('Online');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Open item customization dialog
-  const handleOpenItem = (item: FullMenuItem) => {
-    setModalItem(item);
-    setSelectedSize(item);
-    setSelectedAddOns({});
-    setItemNotes('');
+  useEffect(() => {
+    Promise.all([apiClient.getMenu(), apiClient.getCategories(), apiClient.getAddOns()])
+      .then(([menu, cats, aos]) => {
+        setMenuItems(menu);
+        setCategories(cats.filter((c) => c.is_active));
+        setAddOns(aos.filter((a) => a.is_available));
+      })
+      .catch(() => toast.error('Could not load menu items.'));
+  }, []);
+
+  const handleAddToCart = (selection: CustomizedCartSelection) => {
+    addItem(selection);
+    toast.success(`Added ${selection.item_name} to cart`);
   };
 
-  // Toggle add-on in dialog
-  const handleToggleAddOn = (addonId: number) => {
-    setSelectedAddOns((prev) => {
-      const next = { ...prev };
-      if (next[addonId]) {
-        delete next[addonId];
-      } else {
-        next[addonId] = 1;
-      }
-      return next;
-    });
-  };
-
-  // Add to cart from dialog
-  const handleAddToCart = () => {
-    if (!selectedSize) return;
-
-    const addons = Object.entries(selectedAddOns).map(([idStr, qty]) => {
-      const addon = mockAddOns.find((a) => a.add_on_id === parseInt(idStr));
-      return {
-        add_on_id: parseInt(idStr),
-        add_on_name: addon?.add_on_name || 'Addon',
-        price: addon?.price || 0,
-        quantity: qty,
-      };
-    });
-
-    addItem({
-      menu_item_id: selectedSize.menu_item_id,
-      item_name: selectedSize.item_name,
-      size_id: selectedSize.size_id,
-      size_label: selectedSize.size_label,
-      unit_price: selectedSize.price,
-      quantity: 1,
-      notes: itemNotes.trim() || undefined,
-      add_ons: addons,
-    });
-
-    toast.success(`Added ${selectedSize.item_name} to cart`);
-    setModalItem(null);
-  };
-
-  // Checkout submission
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -93,12 +56,10 @@ export default function OnlineOrderPage() {
       toast.error('Your cart is empty. Add items first.');
       return;
     }
-
-    if (!customerName.trim()) {
-      toast.error('Please enter your name.');
+    if (customerName.trim().length < 2) {
+      toast.error('Name must be at least 2 characters.');
       return;
     }
-
     if (!isValidPakistaniPhone(customerPhone)) {
       toast.error('Please enter a valid Pakistani mobile number (e.g. 03001234567).');
       return;
@@ -106,31 +67,40 @@ export default function OnlineOrderPage() {
 
     setIsSubmitting(true);
     try {
-      // Simulate order placement
-      await new Promise((r) => setTimeout(r, 600));
+      const res = await apiClient.placeOnlineOrder({
+        branch_code: 'KHI1',
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        payment_method: paymentMethod,
+        instructions: specialInstructions.trim() || undefined,
+        items: cartItems.map((ci) => ({
+          size_id: ci.size_id,
+          quantity: ci.quantity,
+          notes: ci.notes,
+          add_ons: ci.add_ons.map((a) => ({ add_on_id: a.add_on_id, quantity: a.quantity })),
+        })),
+      });
 
-      const billNumber = `KHI1-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-0042`;
-      const trackingToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-
-      // Pass details via query params
+      clearCart();
       router.push(
-        `/order/confirmed?bill=${billNumber}&token=${trackingToken}&total=${subtotal}`
+        `/order/confirmed?bill=${encodeURIComponent(res.bill_number)}&token=${encodeURIComponent(
+          res.tracking_token || ''
+        )}&total=${res.grand_total || subtotal}`
       );
-    } catch {
-      toast.error('Failed to submit order. Please try again.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to submit order.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const displayedItems = selectedCat
-    ? mockMenuItems.filter((i) => i.category_id === selectedCat)
-    : mockMenuItems;
+    ? menuItems.filter((i) => i.category_id === selectedCat)
+    : menuItems;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Left Column: Menu Selector */}
         <div className="flex-1 w-full space-y-6">
           <div>
             <h1 className="text-3xl font-extrabold text-[#1C1917]">Place Online Order</h1>
@@ -139,7 +109,6 @@ export default function OnlineOrderPage() {
             </p>
           </div>
 
-          {/* Category Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E7E0D6]">
             <button
               onClick={() => setSelectedCat(null)}
@@ -151,7 +120,7 @@ export default function OnlineOrderPage() {
             >
               All Items
             </button>
-            {mockCategories.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.category_id}
                 onClick={() => setSelectedCat(cat.category_id)}
@@ -166,18 +135,17 @@ export default function OnlineOrderPage() {
             ))}
           </div>
 
-          {/* Items Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {displayedItems.map((item) => (
               <Card
                 key={`${item.menu_item_id}-${item.size_id}`}
                 className="p-4 flex flex-col justify-between hover:border-[#C2410C] transition-colors cursor-pointer"
-                onClick={() => handleOpenItem(item)}
+                onClick={() => setModalItem(item)}
               >
                 <div className="space-y-1">
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-sm text-[#1C1917]">{item.item_name}</h3>
-                    <span className="font-mono font-bold text-[#C2410C] text-sm">
+                    <span className="font-mono font-bold text-[#C2410C] text-sm shrink-0">
                       {formatMoney(item.price)}
                     </span>
                   </div>
@@ -191,7 +159,7 @@ export default function OnlineOrderPage() {
 
                 <div className="pt-3 mt-3 border-t border-[#E7E0D6] flex justify-end">
                   <Button size="sm" variant="secondary" className="h-8 text-xs">
-                    Choose & Customize
+                    Choose &amp; Customize
                   </Button>
                 </div>
               </Card>
@@ -212,7 +180,6 @@ export default function OnlineOrderPage() {
               </span>
             </div>
 
-            {/* Cart Items List */}
             {cartItems.length === 0 ? (
               <div className="py-8 text-center text-stone-400 text-sm">
                 Your cart is empty. Click on any dish to add it.
@@ -238,6 +205,7 @@ export default function OnlineOrderPage() {
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
+                          type="button"
                           onClick={() => updateQuantity(cItem.id, -1)}
                           className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200"
                         >
@@ -247,12 +215,14 @@ export default function OnlineOrderPage() {
                           {cItem.quantity}
                         </span>
                         <button
+                          type="button"
                           onClick={() => updateQuantity(cItem.id, 1)}
                           className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => removeItem(cItem.id)}
                           className="text-stone-300 hover:text-red-500 ml-1"
                         >
@@ -265,17 +235,13 @@ export default function OnlineOrderPage() {
               </div>
             )}
 
-            {/* Total Summary */}
-            <div className="pt-3 border-t border-[#E7E0D6] space-y-1.5">
-              <div className="flex items-center justify-between text-base font-extrabold text-[#1C1917]">
-                <span>Order Total:</span>
-                <span className="font-mono text-[#C2410C] text-lg">
-                  {formatMoney(subtotal)}
-                </span>
-              </div>
+            <div className="pt-3 border-t border-[#E7E0D6] flex items-center justify-between text-base font-extrabold text-[#1C1917]">
+              <span>Order Total:</span>
+              <span className="font-mono text-[#C2410C] text-lg">
+                {formatMoney(subtotal)}
+              </span>
             </div>
 
-            {/* Customer Details Form */}
             <form onSubmit={handleCheckout} className="space-y-3 pt-2">
               <Input
                 label="Your Full Name *"
@@ -348,101 +314,13 @@ export default function OnlineOrderPage() {
         </div>
       </div>
 
-      {/* Item Customization Modal */}
-      {modalItem && (
-        <Dialog
-          open={!!modalItem}
-          onOpenChange={(open) => !open && setModalItem(null)}
-          title={modalItem.item_name}
-          description={modalItem.item_description || 'Select portion size and optional add-ons.'}
-        >
-          <div className="space-y-4">
-            {/* Sizes */}
-            <div>
-              <p className="text-xs font-bold text-[#1C1917] mb-2 uppercase tracking-wider">
-                Portion Size
-              </p>
-              <div className="space-y-2">
-                {mockMenuItems
-                  .filter((m) => m.menu_item_id === modalItem.menu_item_id)
-                  .map((sizeItem) => (
-                    <label
-                      key={sizeItem.size_id}
-                      className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors ${
-                        selectedSize?.size_id === sizeItem.size_id
-                          ? 'border-[#C2410C] bg-[#FFEDD5]/40 text-[#1C1917]'
-                          : 'border-[#E7E0D6] hover:bg-stone-50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="size"
-                          checked={selectedSize?.size_id === sizeItem.size_id}
-                          onChange={() => setSelectedSize(sizeItem)}
-                          className="text-[#C2410C] focus:ring-[#C2410C]"
-                        />
-                        <span className="text-sm font-semibold">{sizeItem.size_label}</span>
-                      </div>
-                      <span className="font-mono font-bold text-sm text-[#C2410C]">
-                        {formatMoney(sizeItem.price)}
-                      </span>
-                    </label>
-                  ))}
-              </div>
-            </div>
-
-            {/* Add-ons */}
-            <div>
-              <p className="text-xs font-bold text-[#1C1917] mb-2 uppercase tracking-wider">
-                Add-Ons & Sides (Optional)
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {mockAddOns.map((addon) => {
-                  const isChecked = !!selectedAddOns[addon.add_on_id];
-                  return (
-                    <label
-                      key={addon.add_on_id}
-                      className={`flex items-center justify-between p-2.5 rounded-md border text-xs cursor-pointer ${
-                        isChecked
-                          ? 'border-[#C2410C] bg-[#FFEDD5]/30 font-semibold'
-                          : 'border-[#E7E0D6] hover:bg-stone-50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => handleToggleAddOn(addon.add_on_id)}
-                          className="rounded text-[#C2410C] focus:ring-[#C2410C]"
-                        />
-                        <span>{addon.add_on_name}</span>
-                      </div>
-                      <span className="font-mono text-stone-600">
-                        +{formatMoney(addon.price)}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Custom Notes */}
-            <div>
-              <Input
-                label="Item Cooking Notes"
-                placeholder="e.g. No green chillies, well done"
-                value={itemNotes}
-                onChange={(e) => setItemNotes(e.target.value)}
-              />
-            </div>
-
-            <Button onClick={handleAddToCart} className="w-full mt-4">
-              Add to Cart
-            </Button>
-          </div>
-        </Dialog>
-      )}
+      <ItemCustomizationDialog
+        item={modalItem}
+        allMenuRows={menuItems}
+        addOns={addOns}
+        onClose={() => setModalItem(null)}
+        onAdd={handleAddToCart}
+      />
     </div>
   );
 }
