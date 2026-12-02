@@ -1,0 +1,155 @@
+{
+  "info": {
+    "name": "Afridi Inn — Person 2 (Orders, Queues & Tracking)",
+    "description": "Postman v2.1 collection for Afridi Inn CS 341 backend endpoints owned by Person 2 (Orders, Queues, and Public Tracking).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "orderId", "value": "85" },
+    { "key": "lineId", "value": "88" },
+    { "key": "trackingToken", "value": "9b636051b2d64abd8c48cdfc501be52a" }
+  ],
+  "item": [
+    {
+      "name": "Auth — Staff Login (KHI1 Cashier)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"kamran_cashier\",\n  \"password\": \"Afridi@2026\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Public — Create Online Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"branch_code\": \"KHI1\",\n  \"customer_name\": \"Ayesha Siddiqui\",\n  \"customer_phone\": \"03001112233\",\n  \"payment_method\": \"Online\",\n  \"instructions\": \"Call on arrival\",\n  \"items\": [\n    {\n      \"size_id\": 1,\n      \"quantity\": 1,\n      \"notes\": \"Medium spice\",\n      \"add_ons\": [{ \"add_on_id\": 1, \"quantity\": 1 }]\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/orders/online"
+      }
+    },
+    {
+      "name": "Public — Track Order by Token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tracking/{{trackingToken}}"
+      }
+    },
+    {
+      "name": "Orders — List Orders (Branch Scoped)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders"
+      }
+    },
+    {
+      "name": "Orders — Create Dine-In Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"table_id\": 1,\n  \"instructions\": \"Dine-in guest\",\n  \"items\": [\n    {\n      \"size_id\": 3,\n      \"quantity\": 1,\n      \"add_ons\": [{ \"add_on_id\": 7, \"quantity\": 2 }]\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/orders"
+      }
+    },
+    {
+      "name": "Orders — Get Order Detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Orders — Modify Order Before Billing",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"instructions\": \"Updated special instruction\"\n}"
+        },
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Orders — Confirm Online Order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}/confirm"
+      }
+    },
+    {
+      "name": "Orders — Advance Line Item Status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"new_status\": \"BUTCHER_DONE\"\n}"
+        },
+        "url": "{{baseUrl}}/api/orders/{{orderId}}/lines/{{lineId}}"
+      }
+    },
+    {
+      "name": "Orders — Dispatch Order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{orderId}}/dispatch"
+      }
+    },
+    {
+      "name": "Orders — Cancel Order (MANAGER/GRO Approval)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Customer requested cancellation before prep\",\n  \"approver_username\": \"tariq_mgr\",\n  \"approver_password\": \"Afridi@2026\"\n}"
+        },
+        "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel"
+      }
+    },
+    {
+      "name": "Queues — Butcher Queue",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/queues/butcher"
+      }
+    },
+    {
+      "name": "Queues — Kitchen Queue",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/queues/kitchen"
+      }
+    },
+    {
+      "name": "Queues — Dispatch Queue",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/queues/dispatch"
+      }
+    }
+  ]
+}
