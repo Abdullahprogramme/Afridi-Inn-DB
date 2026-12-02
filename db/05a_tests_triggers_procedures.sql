@@ -12,10 +12,8 @@
 -- =============================================================================
 
 -- Run this file from top to bottom. Expected SQL errors are caught by this
--- session-local helper so they do not leave pgAdmin's transaction aborted.
-CREATE TEMP TABLE IF NOT EXISTS _test_temp_schema_init (initialized BOOLEAN);
-DROP TABLE _test_temp_schema_init;
-CREATE OR REPLACE FUNCTION pg_temp.assert_expected_sqlstate(
+-- helper so they do not leave pgAdmin's transaction aborted.
+CREATE OR REPLACE FUNCTION public.assert_expected_sqlstate(
     p_statement TEXT,
     p_expected_state TEXT,
     p_test_name TEXT
@@ -164,7 +162,7 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3A1';
 
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         UPDATE customer_order
         SET order_status = 'CANCELLED', cancellation_reason = 'Guest left early'
@@ -194,7 +192,7 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3B1';
 
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         UPDATE customer_order
         SET order_status = 'CANCELLED',
@@ -265,7 +263,7 @@ FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T401';
 
 -- Expected to FAIL:
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         INSERT INTO order_item (order_id, size_id, quantity, unit_price_at_order, line_status)
         SELECT
@@ -375,7 +373,7 @@ SELECT category_id, 'T6A Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6A Dish';
 
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         SELECT sp_place_order(
             (SELECT branch_id FROM branch WHERE branch_code = 'T6A1'),
@@ -407,7 +405,7 @@ SELECT category_id, 'T6B Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6B Dish';
 
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         SELECT sp_place_order(
             (SELECT branch_id FROM branch WHERE branch_code = 'T6B1'),
@@ -588,7 +586,7 @@ SELECT sp_place_order(
     )
 ) AS order_id;
 
-SELECT pg_temp.assert_expected_sqlstate(
+SELECT public.assert_expected_sqlstate(
     $sql$
         SELECT sp_advance_line(
             (SELECT order_item_id
@@ -605,4 +603,4 @@ SELECT pg_temp.assert_expected_sqlstate(
 
 ROLLBACK;
 
-DROP FUNCTION pg_temp.assert_expected_sqlstate(TEXT, TEXT, TEXT);
+DROP FUNCTION public.assert_expected_sqlstate(TEXT, TEXT, TEXT);
