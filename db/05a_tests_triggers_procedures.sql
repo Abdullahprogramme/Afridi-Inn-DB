@@ -11,34 +11,8 @@
 --   in Test 2 must be run separately if you need to demonstrate concurrency.
 -- =============================================================================
 
--- Run this file from top to bottom. Expected SQL errors are caught by this
--- helper so they do not leave pgAdmin's transaction aborted.
-CREATE OR REPLACE FUNCTION public.assert_expected_sqlstate(
-    p_statement TEXT,
-    p_expected_state TEXT,
-    p_test_name TEXT
-) RETURNS VOID AS $assert$
-DECLARE
-    v_actual_state TEXT;
-BEGIN
-    BEGIN
-        EXECUTE p_statement;
-    EXCEPTION WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_actual_state = RETURNED_SQLSTATE;
-        IF v_actual_state = p_expected_state THEN
-            RAISE NOTICE 'PASS: % raised expected SQLSTATE %', p_test_name, p_expected_state;
-            RETURN;
-        END IF;
-
-        RAISE NOTICE 'FAIL: % expected SQLSTATE %, got %', p_test_name, p_expected_state, v_actual_state;
-        RAISE;
-    END;
-
-    RAISE EXCEPTION 'FAIL: % expected SQLSTATE %, but the statement succeeded.',
-        p_test_name, p_expected_state
-        USING ERRCODE = 'P0001';
-END;
-$assert$ LANGUAGE plpgsql;
+-- Expected-failure cases use inline DO blocks below; no helper objects are
+-- created, so the file works when pgAdmin runs it statement by statement.
 
 
 -- -----------------------------------------------------------------------------
@@ -162,15 +136,19 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3A1';
 
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         UPDATE customer_order
         SET order_status = 'CANCELLED', cancellation_reason = 'Guest left early'
-        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3A1')
-    $sql$,
-    'P0001',
-    '3a cancellation without approver'
-);
+        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3A1');
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 3a cancellation without approver was rejected';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 3a cancellation without approver unexpectedly succeeded.';
+END;
+$test$;
 ROLLBACK;
 
 -- Subtest 3b (Expected FAIL: CASHIER cannot approve cancellation):
@@ -192,17 +170,21 @@ SELECT br.branch_id, rt.table_id, 'DINE_IN', CURRENT_DATE, 'AT_CHEF'
 FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T3B1';
 
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         UPDATE customer_order
         SET order_status = 'CANCELLED',
             cancellation_reason = 'Cashier self-approval attempt',
             approved_by_employee_id = (SELECT employee_id FROM employee WHERE username = 't3b_cashier')
-        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3B1')
-    $sql$,
-    'P0001',
-    '3b cashier cannot approve cancellation'
-);
+        WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T3B1');
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 3b cashier could not approve cancellation';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 3b cashier approval unexpectedly succeeded.';
+END;
+$test$;
 ROLLBACK;
 
 -- Subtest 3c (Expected PASS: active MANAGER approves cancellation):
@@ -263,19 +245,23 @@ FROM branch br JOIN restaurant_table rt ON rt.branch_id = br.branch_id
 WHERE br.branch_code = 'T401';
 
 -- Expected to FAIL:
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         INSERT INTO order_item (order_id, size_id, quantity, unit_price_at_order, line_status)
         SELECT
             (SELECT order_id FROM customer_order WHERE branch_id = (SELECT branch_id FROM branch WHERE branch_code = 'T401')),
             (SELECT size_id FROM menu_item_size WHERE size_label = 'Full' AND menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T4 Karahi')),
             1,
             1800.00,
-            'PENDING'
-    $sql$,
-    'P0001',
-    '4 order-item edits blocked after billing'
-);
+            'PENDING';
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 4 edits to a billed order were rejected';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 4 billed order accepted a new line item.';
+END;
+$test$;
 
 ROLLBACK;
 
@@ -373,19 +359,23 @@ SELECT category_id, 'T6A Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6A Dish';
 
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         SELECT sp_place_order(
             (SELECT branch_id FROM branch WHERE branch_code = 'T6A1'),
             'DINE_IN', NULL, NULL, NULL, NULL, NULL,
             jsonb_build_array(
                 jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6A Dish')), 'quantity', 1)
             )
-        )
-    $sql$,
-    'P0001',
-    '6a dine-in order requires a table'
-);
+        );
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 6a dine-in order without a table was rejected';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 6a dine-in order without a table unexpectedly succeeded.';
+END;
+$test$;
 ROLLBACK;
 
 -- Subtest 6b (Expected FAIL: ONLINE with table_id):
@@ -405,8 +395,9 @@ SELECT category_id, 'T6B Dish', FALSE, TRUE FROM menu_category WHERE category_na
 INSERT INTO menu_item_size (menu_item_id, size_label, price)
 SELECT menu_item_id, 'Std', 500.00 FROM menu_item WHERE item_name = 'T6B Dish';
 
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         SELECT sp_place_order(
             (SELECT branch_id FROM branch WHERE branch_code = 'T6B1'),
             'ONLINE',
@@ -415,11 +406,14 @@ SELECT public.assert_expected_sqlstate(
             jsonb_build_array(
                 jsonb_build_object('size_id', (SELECT size_id FROM menu_item_size WHERE menu_item_id = (SELECT menu_item_id FROM menu_item WHERE item_name = 'T6B Dish')), 'quantity', 1)
             )
-        )
-    $sql$,
-    'P0001',
-    '6b online order cannot have a table'
-);
+        );
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 6b online order with a table was rejected';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 6b online order with a table unexpectedly succeeded.';
+END;
+$test$;
 ROLLBACK;
 
 
@@ -586,8 +580,9 @@ SELECT sp_place_order(
     )
 ) AS order_id;
 
-SELECT public.assert_expected_sqlstate(
-    $sql$
+DO $test$
+BEGIN
+    BEGIN
         SELECT sp_advance_line(
             (SELECT order_item_id
              FROM order_item
@@ -595,12 +590,13 @@ SELECT public.assert_expected_sqlstate(
              LIMIT 1),
             'READY',
             (SELECT employee_id FROM employee WHERE username = 't7b_chef')
-        )
-    $sql$,
-    'P0001',
-    '7b invalid meat-line transition'
-);
+        );
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS: 7b invalid meat-line transition was rejected';
+        RETURN;
+    END;
+    RAISE EXCEPTION 'FAIL: 7b invalid meat-line transition unexpectedly succeeded.';
+END;
+$test$;
 
 ROLLBACK;
-
-DROP FUNCTION public.assert_expected_sqlstate(TEXT, TEXT, TEXT);
