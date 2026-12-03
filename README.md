@@ -70,6 +70,22 @@ ALTER DATABASE afridi_inn SET timezone TO 'Asia/Karachi';
 3. **`db/03_procedures_views.sql`**:
    - **Views:** `v_order_totals`, `v_menu_full`, `v_butcher_queue`, `v_kitchen_queue`, `v_sales_report`, and `v_order_tracking`.
    - **Stored Procedures:** `sp_place_order`, `sp_confirm_online_order`, `sp_advance_line`, `sp_dispatch_order`, `sp_generate_bill`, `sp_record_payment`, and `sp_cancel_order`.
+4. **`db/04_seed.sql`**: inserts the reference data, including branches, employees, menu items, add-ons, and tables.
+5. **`db/04b_seed_orders.sql`**: inserts sample customers and orders in each workflow status. Run it after `04_seed.sql`.
+
+### Connect the application to PostgreSQL
+
+pgAdmin is an administration client; it does not connect the web app to the database. pgAdmin and Afridi Inn should connect independently to the same PostgreSQL server. The app uses `DATABASE_URL`.
+
+1. In pgAdmin, right-click the registered PostgreSQL server and select **Properties → Connection**.
+2. Note the **Host name/address**, **Port**, and **Username**. Use the PostgreSQL role's password (pgAdmin may not display a saved password).
+3. Use the database name `afridi_inn` and assemble the URL in this format:
+   ```text
+   postgresql://<username>:<password>@<host>:<port>/afridi_inn
+   ```
+   For a local default PostgreSQL server, the host is often `localhost` and the port `5432`. Percent-encode reserved characters in the username or password (for example `@` as `%40`).
+4. Put the URL in the project-root `.env.local` as `DATABASE_URL=...`. Keep this file private and do not commit it. Set `NEXT_PUBLIC_USE_MOCKS=false` to have the UI call the PostgreSQL-backed API instead of mock data.
+5. Restart the Next.js server after changing environment variables, then open `http://localhost:3000/api/health`. A successful response should report `"db":"connected"`.
 
 ---
 
@@ -115,6 +131,7 @@ ALTER DATABASE afridi_inn SET timezone TO 'Asia/Karachi';
    # Mocks Switch: set to 'true' for standalone UI mock mode, or 'false' to call backend APIs
    NEXT_PUBLIC_USE_MOCKS=true
    ```
+   The example URL uses sample credentials. Replace its username, password, host, and port with the values for your PostgreSQL server as described above. For real database-backed screens, set `NEXT_PUBLIC_USE_MOCKS=false` before starting or restarting the app.
 
 4. **Run the Development Server**:
    ```bash

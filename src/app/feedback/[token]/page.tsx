@@ -3,7 +3,7 @@
 import React, { use, useState } from 'react';
 import Link from 'next/link';
 import { Star, CheckCircle2 } from 'lucide-react';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -62,9 +62,9 @@ export default function CustomerFeedbackPage({
     <div className="max-w-md mx-auto px-4 py-16">
       <Card className="p-6 space-y-6">
         <CardHeader className="text-center pb-2">
-          <CardTitle className="text-xl font-extrabold text-[#1C1917]">
+          <h1 className="text-xl font-extrabold text-[#1C1917]">
             Rate Your Dining Experience
-          </CardTitle>
+          </h1>
           <p className="text-xs text-stone-500 font-mono mt-1">
             Order Ref: {token.substring(0, 16)}...
           </p>

@@ -1452,4 +1452,10 @@ List everything done here. After each task completion update this list.
     - F10: Built Owner screens /staff/menu, /staff/add-ons, /staff/employees, and /staff/branches.
     - F11: Built Manager screen /staff/reports (filters, StatCards, Sales by Item table, dynamic Recharts Daily Revenue chart, Orders tab, Feedback summary & comments, CSV export).
 
+13. F12 initial responsive/accessibility pass (Person 1 — in progress):
+    - Audited all 22 screens at 320, 768, 1024, and 1440 px; fixed horizontal overflow in the online-order layout and kitchen queue grid.
+    - Changed the staff login and feedback page titles to semantic h1 headings; made mock-mode staff login navigate through the staff middleware and clear its mock session on logout.
+    - Scoped Vitest to unit tests and changed the Playwright host to localhost so client-side hydration works in this environment.
+    - Remaining: full keyboard/contrast/reduced-motion checks and fixes from Persons 2 and 3.
+
 ================================================================================

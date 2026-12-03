@@ -100,7 +100,7 @@ export default function OnlineOrderPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
+      <div className="flex flex-col xl:flex-row gap-8 items-start">
         <div className="flex-1 w-full space-y-6">
           <div>
             <h1 className="text-3xl font-extrabold text-[#1C1917]">Place Online Order</h1>
@@ -168,7 +168,7 @@ export default function OnlineOrderPage() {
         </div>
 
         {/* Right Column: Order Cart */}
-        <div className="w-full lg:w-96 shrink-0 lg:sticky lg:top-20">
+        <div className="w-full xl:w-96 shrink-0 xl:sticky xl:top-20">
           <Card className="p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E7E0D6]">
               <div className="flex items-center gap-2">

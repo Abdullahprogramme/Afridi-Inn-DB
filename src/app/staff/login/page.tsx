@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Utensils, Eye, EyeOff } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { Card, CardHeader, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { apiClient, USE_MOCKS } from '@/lib/api-client';
@@ -30,6 +30,9 @@ export default function StaffLoginPage() {
       const { employee } = await apiClient.login(username.trim(), password);
       if (typeof window !== 'undefined') {
         localStorage.setItem('afridi_staff_profile', JSON.stringify(employee));
+        if (USE_MOCKS) {
+          document.cookie = 'afridi_session=mock; Path=/; SameSite=Lax';
+        }
       }
       toast.success(`Welcome back, ${employee.full_name}`);
       router.push('/staff');
@@ -47,9 +50,9 @@ export default function StaffLoginPage() {
           <div className="w-12 h-12 rounded-lg bg-[#C2410C] text-white flex items-center justify-center mb-2">
             <Utensils className="w-6 h-6" />
           </div>
-          <CardTitle className="text-2xl font-extrabold text-[#1C1917]">
+          <h1 className="text-2xl font-extrabold text-[#1C1917]">
             Staff Portal
-          </CardTitle>
+          </h1>
           <CardDescription className="text-stone-500">
             Sign in with your employee credentials to manage orders and kitchen operations.
           </CardDescription>

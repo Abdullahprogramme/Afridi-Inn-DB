@@ -96,7 +96,7 @@ export default function KitchenQueuePage() {
             description="No dishes are currently awaiting preparation."
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             {items.map((line) => {
               const isLate = line.waiting_minutes > 15;
               const isCooking = line.line_status === 'COOKING';

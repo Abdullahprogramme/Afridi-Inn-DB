@@ -56,6 +56,7 @@ export default function StaffLayout({
     }
     if (typeof window !== 'undefined') {
       localStorage.removeItem('afridi_staff_profile');
+      document.cookie = 'afridi_session=; Path=/; Max-Age=0; SameSite=Lax';
     }
     router.push('/staff/login');
   };
