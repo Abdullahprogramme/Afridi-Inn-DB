@@ -3,15 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Armchair,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Trash2,
-  ArrowLeft,
-  Send,
-} from 'lucide-react';
+import { Armchair, Minus, Plus, ShoppingBag, Trash2, ArrowLeft, Send } from 'lucide-react';
 import { AddOn, FullMenuItem, MenuCategory, RestaurantTable } from '@/types';
 import { apiClient } from '@/lib/api-client';
 import { formatMoney } from '@/lib/constants';
@@ -101,8 +93,8 @@ export default function NewDineInOrderPage() {
     : menuItems;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
             href="/staff/orders"
@@ -110,9 +102,7 @@ export default function NewDineInOrderPage() {
           >
             <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back to Orders
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            New Dine-In Order
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">New Dine-In Order</h1>
           <p className="text-sm text-[#57534E]">
             1. Select an available table · 2. Pick dishes · 3. Send straight to kitchen.
           </p>
@@ -121,12 +111,12 @@ export default function NewDineInOrderPage() {
 
       {/* Step 1: Table Selector */}
       <Card className="p-5 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-bold text-sm text-[#1C1917] flex items-center gap-2">
             <Armchair className="w-4 h-4 text-[#C2410C]" />
             Step 1 — Select Floor Table
           </h2>
-          <span className="text-xs text-[#78716C]">
+          <span className="max-w-full text-xs text-[#78716C] sm:text-right">
             Note: Table numbers are never multiples of 10
           </span>
         </div>
@@ -163,9 +153,9 @@ export default function NewDineInOrderPage() {
       </Card>
 
       {/* Step 2 & 3: Menu Picker + Live Cart */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <div className="flex-1 w-full space-y-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#E7E0D6]">
+      <div className="flex min-w-0 flex-col items-start gap-6 xl:flex-row">
+        <div className="w-full min-w-0 flex-1 space-y-4">
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto border-b border-[#E7E0D6] pb-2">
             <button
               type="button"
               onClick={() => setSelectedCat(null)}
@@ -193,7 +183,7 @@ export default function NewDineInOrderPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             {displayedItems.map((item) => (
               <Card
                 key={`${item.menu_item_id}-${item.size_id}`}
@@ -201,9 +191,11 @@ export default function NewDineInOrderPage() {
                 onClick={() => setModalItem(item)}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-sm text-[#1C1917]">{item.item_name}</h3>
-                    <span className="font-mono font-bold text-sm text-[#C2410C]">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <h3 className="min-w-0 break-words text-sm font-bold text-[#1C1917]">
+                      {item.item_name}
+                    </h3>
+                    <span className="shrink-0 font-mono text-sm font-bold text-[#C2410C]">
                       {formatMoney(item.price)}
                     </span>
                   </div>
@@ -220,7 +212,7 @@ export default function NewDineInOrderPage() {
         </div>
 
         {/* Cart Summary */}
-        <div className="w-full lg:w-96 shrink-0 lg:sticky lg:top-6">
+        <div className="w-full shrink-0 xl:sticky xl:top-6 xl:w-96">
           <Card className="p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#E7E0D6]">
               <div className="flex items-center gap-2">
@@ -243,9 +235,7 @@ export default function NewDineInOrderPage() {
                 {cartItems.map((cItem) => (
                   <div key={cItem.id} className="py-2.5 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#1C1917] truncate">
-                        {cItem.item_name}
-                      </p>
+                      <p className="text-xs font-bold text-[#1C1917] truncate">{cItem.item_name}</p>
                       <p className="text-[11px] text-[#57534E]">
                         {cItem.size_label} · {formatMoney(cItem.unit_price)}
                       </p>

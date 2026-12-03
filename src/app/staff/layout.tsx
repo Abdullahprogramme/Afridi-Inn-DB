@@ -6,12 +6,9 @@ import { StaffSidebar } from '@/components/layout/StaffSidebar';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { Employee } from '@/types';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
-export default function StaffLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function StaffLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLoginPage = pathname === '/staff/login';
@@ -25,44 +22,72 @@ export default function StaffLayout({
     full_name: 'Tariq Mehmood',
     branch_code: 'KHI1',
   });
+  const [authenticatedPath, setAuthenticatedPath] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (isLoginPage) return;
     const raw = localStorage.getItem('afridi_staff_profile');
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as Employee;
-        setStaff({
-          role: parsed.role || 'MANAGER',
-          full_name: parsed.full_name || 'Staff Member',
-          branch_code:
-            parsed.branch_id === null
-              ? 'HQ'
-              : parsed.branch_id === 2
-                ? 'KHI2'
-                : 'KHI1',
-        });
-      } catch {
-        // Ignore malformed storage
-      }
+    if (!raw) {
+      setAuthenticatedPath(null);
+      router.replace('/staff/login');
+      return;
     }
-  }, [pathname]);
+
+    try {
+      const parsed = JSON.parse(raw) as Employee;
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Invalid staff profile.');
+      }
+      setStaff({
+        role: parsed.role || 'MANAGER',
+        full_name: parsed.full_name || 'Staff Member',
+        branch_code: parsed.branch_id === null ? 'HQ' : parsed.branch_id === 2 ? 'KHI2' : 'KHI1',
+      });
+      setAuthenticatedPath(pathname);
+    } catch {
+      localStorage.removeItem('afridi_staff_profile');
+      setAuthenticatedPath(null);
+      router.replace('/staff/login');
+    }
+  }, [isLoginPage, pathname, router]);
+
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (
+        event.persisted &&
+        window.location.pathname !== '/staff/login' &&
+        !localStorage.getItem('afridi_staff_profile')
+      ) {
+        window.location.replace('/staff/login');
+      }
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
 
   const handleSignOut = async () => {
     try {
       await apiClient.logout();
-    } catch {
-      // ignore
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? `Sign out failed: ${error.message}` : 'Sign out failed.'
+      );
+      return;
     }
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('afridi_staff_profile');
-      document.cookie = 'afridi_session=; Path=/; Max-Age=0; SameSite=Lax';
-    }
-    router.push('/staff/login');
+
+    localStorage.removeItem('afridi_staff_profile');
+    document.cookie = 'afridi_session=; Path=/; Max-Age=0; SameSite=Lax';
+    setAuthenticatedPath(null);
+    router.replace('/staff/login');
   };
 
   if (isLoginPage) {
     return <div className="min-h-screen bg-[#FAF7F2]">{children}</div>;
+  }
+
+  if (authenticatedPath !== pathname) {
+    return <div className="min-h-screen bg-[#FAF7F2]" aria-busy="true" />;
   }
 
   return (
