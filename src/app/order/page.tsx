@@ -245,6 +245,7 @@ export default function OnlineOrderPage() {
             <form onSubmit={handleCheckout} className="space-y-3 pt-2">
               <Input
                 label="Your Full Name *"
+                id="customer-name"
                 placeholder="e.g. Abdullah Tariq"
                 required
                 value={customerName}
@@ -253,6 +254,7 @@ export default function OnlineOrderPage() {
 
               <Input
                 label="Phone Number (WhatsApp) *"
+                id="customer-phone"
                 placeholder="e.g. 03001234567"
                 required
                 value={customerPhone}

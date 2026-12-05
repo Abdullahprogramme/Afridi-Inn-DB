@@ -12,8 +12,8 @@ import { toast } from 'sonner';
 
 export default function StaffLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState('tariq_mgr');
-  const [password, setPassword] = useState('Afridi@2026');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -116,25 +116,32 @@ export default function StaffLoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 p-3 rounded-md bg-[#F3EEE6] text-xs text-[#57534E] text-center space-y-1">
-              <p className="font-semibold text-stone-700">
-                Seeded Staff Accounts ({USE_MOCKS ? 'Mock Mode' : 'Live DB'}):
-              </p>
-              <p>
-                Owner: <span className="font-mono">junaid_owner</span> · Manager:{' '}
-                <span className="font-mono">tariq_mgr</span>
-              </p>
-              <p>
-                Cashier: <span className="font-mono">kamran_cashier</span> · Chef:{' '}
-                <span className="font-mono">shafi_chef</span>
-              </p>
-              <p>
-                Password: <span className="font-mono font-semibold">Afridi@2026</span>
-              </p>
-            </div>
+            <StaffAccountCard className="mt-6 lg:hidden" />
           </CardContent>
         </Card>
       </div>
+      <StaffAccountCard className="fixed bottom-6 right-6 z-10 hidden w-80 shadow-xl lg:block" />
     </div>
+  );
+}
+
+function StaffAccountCard({ className }: { className?: string }) {
+  return (
+    <section
+      aria-label="Staff sign-in information"
+      className={`rounded-xl border border-[#E7E0D6] bg-white/95 p-4 text-sm text-[#57534E] shadow-sm backdrop-blur ${className ?? ''}`}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="font-bold text-[#1C1917]">{USE_MOCKS ? 'Demo access' : 'Staff access'}</h2>
+        <span className="rounded-full bg-[#FFEDD5] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#9A3412]">
+          {USE_MOCKS ? 'Mock mode' : 'Live sign-in'}
+        </span>
+      </div>
+      <p className="rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">
+        {USE_MOCKS
+          ? 'Mock mode accepts demo sign-ins for exploring staff workflows.'
+          : 'Use credentials issued by your restaurant administrator.'}
+      </p>
+    </section>
   );
 }
