@@ -26,7 +26,16 @@ test('staff sign-in guidance is readable on mobile and pinned in a desktop corne
   const accountCard = page.getByRole('region', { name: 'Staff sign-in information' });
   await expect(accountCard).toBeVisible();
   await expect(accountCard).toContainText('Demo access');
-  await expect(accountCard).toContainText('Mock mode accepts demo sign-ins');
+  await expect(accountCard).toContainText('Mock-only demo accounts');
+  await expect(accountCard).toContainText('Owner');
+  await expect(accountCard).toContainText('Manager');
+  await expect(accountCard).toContainText('Cashier');
+  await expect(accountCard).toContainText('Chef');
+  await expect(accountCard).toContainText('demo_manager');
+  await expect(accountCard).toContainText('Shared demo password');
+  await expect(accountCard).toContainText('demo');
+  await expect(page.getByLabel('Username')).toHaveValue('demo_manager');
+  await expect(page.getByRole('textbox', { name: 'Password' })).toHaveValue('demo');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(accountCard).toHaveClass(/lg:hidden/);

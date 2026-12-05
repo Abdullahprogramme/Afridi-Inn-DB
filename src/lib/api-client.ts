@@ -50,6 +50,15 @@ import {
  */
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS !== 'false';
 
+export const MOCK_DEMO_PASSWORD = 'demo';
+export const MOCK_DEMO_MANAGER_USERNAME = 'demo_manager';
+export const MOCK_DEMO_ACCOUNTS = [
+  { role: 'Owner', username: 'demo_owner', employeeRole: 'OWNER' },
+  { role: 'Manager', username: MOCK_DEMO_MANAGER_USERNAME, employeeRole: 'MANAGER' },
+  { role: 'Cashier', username: 'demo_cashier', employeeRole: 'CASHIER' },
+  { role: 'Chef', username: 'demo_chef', employeeRole: 'CHEF' },
+] as const;
+
 type MockOrderItem = NonNullable<CustomerOrder['items']>[number] & {
   item_name: string;
   size_label: string;
@@ -160,10 +169,16 @@ export const apiClient = {
   // ---------------------------------------------------------------------------
   async login(username: string, password: string): Promise<{ employee: Employee }> {
     if (USE_MOCKS) {
-      const emp =
-        mockEmployees.find((e) => e.username === username && e.is_active) ||
-        mockEmployees[1];
-      return { employee: emp };
+      const demoAccount = MOCK_DEMO_ACCOUNTS.find((account) => account.username === username);
+      if (!demoAccount || password !== MOCK_DEMO_PASSWORD) {
+        throw new Error('Invalid demo credentials.');
+      }
+
+      const employee = mockEmployees.find(
+        (candidate) => candidate.role === demoAccount.employeeRole && candidate.is_active
+      );
+      if (!employee) throw new Error('Demo account is not configured.');
+      return { employee };
     }
     return fetchJson<{ employee: Employee }>('/api/auth/login', {
       method: 'POST',

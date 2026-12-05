@@ -7,13 +7,19 @@ import { ArrowLeft, Utensils, Eye, EyeOff } from 'lucide-react';
 import { Card, CardHeader, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { apiClient, USE_MOCKS } from '@/lib/api-client';
+import {
+  apiClient,
+  MOCK_DEMO_ACCOUNTS,
+  MOCK_DEMO_MANAGER_USERNAME,
+  MOCK_DEMO_PASSWORD,
+  USE_MOCKS,
+} from '@/lib/api-client';
 import { toast } from 'sonner';
 
 export default function StaffLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(USE_MOCKS ? MOCK_DEMO_MANAGER_USERNAME : '');
+  const [password, setPassword] = useState(USE_MOCKS ? MOCK_DEMO_PASSWORD : '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -137,11 +143,27 @@ function StaffAccountCard({ className }: { className?: string }) {
           {USE_MOCKS ? 'Mock mode' : 'Live sign-in'}
         </span>
       </div>
-      <p className="rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">
-        {USE_MOCKS
-          ? 'Mock mode accepts demo sign-ins for exploring staff workflows.'
-          : 'Use credentials issued by your restaurant administrator.'}
-      </p>
+      {USE_MOCKS ? (
+        <div className="space-y-2 rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">
+          <p>Mock-only demo accounts:</p>
+          <dl className="space-y-1">
+            {MOCK_DEMO_ACCOUNTS.map((account) => (
+              <div key={account.role} className="flex items-center justify-between gap-2">
+                <dt className="font-semibold">{account.role}</dt>
+                <dd className="font-mono">{account.username}</dd>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-2 border-t border-[#E7E0D6] pt-1">
+              <dt className="font-semibold">Shared demo password</dt>
+              <dd className="font-mono">{MOCK_DEMO_PASSWORD}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <p className="rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">
+          Use credentials issued by your restaurant administrator.
+        </p>
+      )}
     </section>
   );
 }
