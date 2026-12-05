@@ -535,8 +535,9 @@ in src/lib/constants.ts and/or the SQL and can be changed without redesign)
   - Tracking page    : shows a 6-step progress bar mapped from order_status.
   - Feedback         : one per customer per order; allowed once the order is
                        COMPLETED; reached from the tracking page.
-  - Seed accounts    : every demo user shares the password "Afridi@2026"
-                       (bcrypt-hashed in seed). Change before any real use.
+  - Seed accounts    : demo users share a bcrypt-hashed seed credential.
+                       Replace it before real use; never document credentials
+                       in plaintext.
 
 ################################################################################
 ## Folder Structure
@@ -655,7 +656,7 @@ in src/lib/constants.ts and/or the SQL and can be changed without redesign)
 ## Environment Variables
 ################################################################################
 
-  DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/afridi_inn
+  DATABASE_URL=<set locally; do not commit credentials>
   SESSION_SECRET=            # 32+ random characters, used to sign JWTs
   NEXT_PUBLIC_APP_URL=http://localhost:3000
   DEFAULT_BRANCH_CODE=KHI1   # used by public online ordering
@@ -1149,7 +1150,8 @@ F1  [Step 7] Scaffold the Next.js project (App Router, TypeScript strict,
     /api/health (SELECT 1).
     >> PUSH TO MAIN ON DAY 1. Persons 2 and 3 cannot create routes until this
        exists.
-    .env.local value: DATABASE_URL=postgresql://afridi:afridi123@localhost:5432/afridi_inn
+    Keep DATABASE_URL in local .env.local; do not put connection credentials
+    in documentation or source.
 
 F2  [Step 7] Make every page path from the folder structure as a stub page.tsx
     with a heading: public (/, /menu, /order, /order/confirmed, /track,
@@ -1277,7 +1279,7 @@ C1  [Step 9 prep] Write docs/api-contract-platform.md for every route you own
 C2  [Step 5, part A] db/04_seed.sql (reference data). DO THIS FIRST: everyone
     needs it. 2 branches (KHI1 = IBA branch, KHI2); owner (branch NULL) and
     staff for every role at both branches; ONE bcrypt hash for the shared demo
-    password "Afridi@2026" generated with a one-off script and reused; all menu
+    credential generated with a one-off script and reused; all menu
     categories with items, sizes (requires_butcher set correctly), add-ons;
     tables (never multiples of 10). Merge to main at once.
 
@@ -1404,7 +1406,8 @@ List everything done here. After each task completion update this list.
    - Procedures/Functions: sp_place_order, sp_confirm_online_order, sp_advance_line, sp_dispatch_order, sp_generate_bill, sp_record_payment, sp_cancel_order
    - Verification queries included. Ready to run in pgAdmin.
 
-6. Should use: DATABASE_URL=postgresql://afridi:afridi123@localhost:5432/afridi_inn
+6. Use DATABASE_URL from local .env.local; do not keep connection credentials
+   in this file.
 
 7. Team division revised (23 Nov 2026): one frontend track (Person 1, scaffold
    to final UI) and two backend tracks (Person 2 orders/workflow, Person 3
@@ -1431,7 +1434,7 @@ List everything done here. After each task completion update this list.
 
 10. Person 3 (Backend B — Huzaifa, commits 374bd5e & d47d5a5) completed C1-C5 + unit tests:
     - C1: docs/api-contract-platform.md written covering auth, menu, tables, billing, payments, feedback, reports, employees, and branches.
-    - C2: db/04_seed.sql created (2 branches KHI1/KHI2, 20 staff covering all roles with shared bcrypt hash for Afridi@2026 + 1 inactive account, 8 menu categories, 18 items, 24 sizes, 8 add-ons, 17 tables avoiding multiples of 10).
+    - C2: db/04_seed.sql created (2 branches KHI1/KHI2, 20 staff covering all roles with a shared bcrypt hash for seed accounts + 1 inactive account, 8 menu categories, 18 items, 24 sizes, 8 add-ons, 17 tables avoiding multiples of 10).
     - C3: db/05b_tests_constraints.sql created (15 constraint & integrity tests; note: Tests 11 & 14 reference table_id=1 which is Occupied after db/04b_seed_orders.sql).
     - C4: Auth & DB infrastructure — src/lib/db/tx.ts, src/lib/db/errors.ts, src/lib/auth/session.ts, guards.ts, roles.ts, password.ts, src/middleware.ts, POST /api/auth/login (rate-limited) & logout.
     - C5: Platform queries, zod validators, and API routes — branch.ts, employee.ts, menu.ts, tables.ts, payments.ts, feedback.ts, reports.ts; routes for /api/menu/**, /api/tables, /api/orders/[id]/bill, /api/orders/[id]/pay, /api/feedback, /api/reports/sales, /api/employees, /api/branches; plus tests/unit/validators.test.ts (6 tests).
@@ -1457,5 +1460,15 @@ List everything done here. After each task completion update this list.
     - Changed the staff login and feedback page titles to semantic h1 headings; made mock-mode staff login navigate through the staff middleware and clear its mock session on logout.
     - Scoped Vitest to unit tests and changed the Playwright host to localhost so client-side hydration works in this environment.
     - Remaining: full keyboard/contrast/reduced-motion checks and fixes from Persons 2 and 3.
+
+14. Follow-up verification (6 Dec 2026):
+    - Removed visible and prefilled live staff credentials from the login page; added responsive sign-in guidance instead.
+    - Migrated the Next.js request guard from middleware to proxy.
+    - Fixed mock online and dine-in order lifecycles through queues, dispatch,
+      billing/payment, tracking/feedback, and table release; added end-to-end coverage.
+    - Verified production build, TypeScript, 22 unit tests, 8 browser tests, and
+      lint on changed files. Browser lifecycle tests used isolated mock data.
+    - Merged to main as 484bd08. Full-repository lint still has pre-existing
+      violations outside the changed files.
 
 ================================================================================
