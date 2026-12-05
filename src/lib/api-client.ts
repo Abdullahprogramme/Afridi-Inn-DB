@@ -50,6 +50,91 @@ import {
  */
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS !== 'false';
 
+type MockOrderItem = NonNullable<CustomerOrder['items']>[number] & {
+  item_name: string;
+  size_label: string;
+  requires_butcher: boolean;
+};
+
+function createMockOrderItems(
+  inputItems: PlaceOrderInput['items'],
+  orderId: number,
+  channel: OrderChannel
+): MockOrderItem[] {
+  if (inputItems.length === 0) throw new Error('Order must contain at least one item.');
+
+  return inputItems.map((inputItem, index) => {
+    if (!Number.isInteger(inputItem.quantity) || inputItem.quantity <= 0) {
+      throw new Error('Item quantity must be greater than zero.');
+    }
+
+    const menuItem = mockMenuItems.find((item) => item.size_id === inputItem.size_id);
+    if (!menuItem || !menuItem.is_available || !menuItem.category_is_active) {
+      throw new Error('Menu item is not available.');
+    }
+
+    const orderItemId = orderId * 100 + index + 1;
+
+    return {
+      order_item_id: orderItemId,
+      order_id: orderId,
+      size_id: inputItem.size_id,
+      quantity: inputItem.quantity,
+      unit_price_at_order: menuItem.price,
+      line_status:
+        channel === 'DINE_IN' && menuItem.requires_butcher ? 'AT_BUTCHER' : 'PENDING',
+      item_notes: inputItem.notes ?? null,
+      item_name: menuItem.item_name,
+      size_label: menuItem.size_label,
+      requires_butcher: menuItem.requires_butcher,
+      add_ons: (inputItem.add_ons ?? []).map((inputAddOn) => {
+        if (!Number.isInteger(inputAddOn.quantity) || inputAddOn.quantity <= 0) {
+          throw new Error('Add-on quantity must be greater than zero.');
+        }
+
+        const addOn = mockAddOns.find((item) => item.add_on_id === inputAddOn.add_on_id);
+        if (!addOn || !addOn.is_available) {
+          throw new Error('Selected add-on is unavailable.');
+        }
+
+        return {
+          order_item_id: orderItemId,
+          add_on_id: inputAddOn.add_on_id,
+          quantity: inputAddOn.quantity,
+          unit_price_at_order: addOn.price,
+          add_on_name: addOn.add_on_name,
+        };
+      }),
+    };
+  });
+}
+
+function getMockOrderTotals(
+  orderId: number,
+  items: MockOrderItem[]
+): OrderTotals {
+  const itemsTotal = items.reduce(
+    (total, item) => total + item.quantity * item.unit_price_at_order,
+    0
+  );
+  const addOnsTotal = items.reduce(
+    (total, item) =>
+      total +
+      (item.add_ons ?? []).reduce(
+        (itemTotal, addOn) => itemTotal + addOn.quantity * addOn.unit_price_at_order,
+        0
+      ),
+    0
+  );
+
+  return {
+    order_id: orderId,
+    items_total: itemsTotal,
+    add_ons_total: addOnsTotal,
+    grand_total: itemsTotal + addOnsTotal,
+  };
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -440,6 +525,9 @@ export const apiClient = {
       const id = 100 + mockOrders.length + 1;
       const bill = `KHI1-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(id).padStart(4, '0')}`;
       const token = (Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2) + '0000000000000000').slice(0, 32);
+      const createdAt = new Date().toISOString();
+      const items = createMockOrderItems(input.items, id, 'ONLINE');
+      const totals = getMockOrderTotals(id, items);
       const order: CustomerOrder = {
         order_id: id,
         branch_id: 1,
@@ -453,9 +541,10 @@ export const apiClient = {
         customer_name: input.customer_name,
         customer_phone: input.customer_phone,
         special_instructions: input.instructions,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        totals: { order_id: id, items_total: 1800, add_ons_total: 0, grand_total: 1800 },
+        created_at: createdAt,
+        updated_at: createdAt,
+        totals,
+        items,
       };
       mockOrders.unshift(order);
       return {
@@ -463,7 +552,7 @@ export const apiClient = {
         bill_number: bill,
         tracking_token: token,
         order_status: 'PLACED',
-        grand_total: 1800,
+        grand_total: totals.grand_total,
       };
     }
     return fetchJson<PlaceOrderResponse>('/api/orders/online', {
@@ -484,46 +573,62 @@ export const apiClient = {
       const id = 100 + mockOrders.length + 1;
       const bill = `KHI1-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(id).padStart(4, '0')}`;
       const tbl = mockTables.find((t) => t.table_id === input.table_id);
-      if (tbl) tbl.status = 'Occupied';
+      if (!tbl || tbl.branch_id !== (input.branch_id ?? 1) || tbl.status !== 'Available') {
+        throw new Error('Selected table is not available.');
+      }
+      const createdAt = new Date().toISOString();
+      const orderItems = createMockOrderItems(input.items, id, 'DINE_IN');
+      const totals = getMockOrderTotals(id, orderItems);
+      tbl.status = 'Occupied';
+      for (const item of orderItems) {
+        const queueLine = {
+          order_item_id: item.order_item_id,
+          order_id: id,
+          branch_id: input.branch_id ?? 1,
+          bill_number: bill,
+          order_channel: 'DINE_IN' as const,
+          table_id: input.table_id,
+          table_no: tbl.table_no,
+          item_name: item.item_name,
+          size_label: item.size_label,
+          quantity: item.quantity,
+          item_notes: item.item_notes ?? null,
+          created_at: createdAt,
+          waiting_minutes: 0,
+        };
+        if (item.requires_butcher) {
+          mockButcherQueue.push({ ...queueLine, line_status: 'AT_BUTCHER' });
+        } else {
+          mockKitchenQueue.push({ ...queueLine, line_status: 'PENDING', requires_butcher: false });
+        }
+      }
+      const orderStatus = orderItems.some((item) => item.requires_butcher)
+        ? 'AT_BUTCHER'
+        : 'AT_CHEF';
       const newOrder: CustomerOrder = {
         order_id: id,
         branch_id: input.branch_id ?? 1,
         branch_code: 'KHI1',
         table_id: input.table_id,
-        table_no: tbl?.table_no ?? input.table_id,
+        table_no: tbl.table_no,
         order_channel: 'DINE_IN',
         order_date: new Date().toISOString().slice(0, 10),
         daily_order_number: id,
         bill_number: bill,
-        order_status: 'AT_CHEF',
+        order_status: orderStatus,
         special_instructions: input.instructions,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        totals: { order_id: id, items_total: 1250, add_ons_total: 0, grand_total: 1250 },
-        items: input.items.map((it, idx) => {
-          const m = mockMenuItems.find((mi) => mi.size_id === it.size_id);
-          return {
-            order_item_id: Date.now() + idx,
-            order_id: id,
-            size_id: it.size_id,
-            quantity: it.quantity,
-            unit_price_at_order: m?.price ?? 0,
-            line_status: m?.requires_butcher ? 'AT_BUTCHER' : 'PENDING',
-            item_notes: it.notes,
-            item_name: m?.item_name ?? 'Dish',
-            size_label: m?.size_label ?? 'Regular',
-            requires_butcher: m?.requires_butcher ?? false,
-            add_ons: [],
-          };
-        }),
+        created_at: createdAt,
+        updated_at: createdAt,
+        totals,
+        items: orderItems,
       };
       mockOrders.unshift(newOrder);
       return {
         order_id: id,
         bill_number: bill,
         tracking_token: null,
-        order_status: 'AT_CHEF',
-        grand_total: 1250,
+        order_status: orderStatus,
+        grand_total: totals.grand_total,
       };
     }
     return fetchJson<PlaceOrderResponse>('/api/orders', {
@@ -567,8 +672,45 @@ export const apiClient = {
   async confirmOnlineOrder(orderId: number): Promise<{ order_id: number; order_status: OrderStatus }> {
     if (USE_MOCKS) {
       const order = mockOrders.find((o) => o.order_id === orderId);
-      if (order) order.order_status = 'AT_BUTCHER';
-      return { order_id: orderId, order_status: 'AT_BUTCHER' };
+      if (!order) throw new Error('Order not found.');
+      if (order.order_status !== 'PLACED') {
+        return { order_id: orderId, order_status: order.order_status };
+      }
+      for (const item of order.items ?? []) {
+        const itemName = item.item_name;
+        const sizeLabel = item.size_label;
+        if (!itemName || !sizeLabel) {
+          throw new Error('Order item details are incomplete.');
+        }
+
+        const lineStatus = item.requires_butcher ? 'AT_BUTCHER' : 'PENDING';
+        item.line_status = lineStatus;
+        const queueLine = {
+          order_item_id: item.order_item_id,
+          order_id: order.order_id,
+          branch_id: order.branch_id,
+          bill_number: order.bill_number,
+          order_channel: 'ONLINE' as const,
+          table_id: null,
+          table_no: null,
+          item_name: itemName,
+          size_label: sizeLabel,
+          quantity: item.quantity,
+          item_notes: item.item_notes ?? null,
+          created_at: order.created_at,
+          waiting_minutes: 0,
+        };
+        if (item.requires_butcher) {
+          mockButcherQueue.push({ ...queueLine, line_status: 'AT_BUTCHER' });
+        } else {
+          mockKitchenQueue.push({ ...queueLine, line_status: 'PENDING', requires_butcher: false });
+        }
+      }
+      order.order_status = order.items?.some((item) => item.requires_butcher)
+        ? 'AT_BUTCHER'
+        : 'AT_CHEF';
+      order.updated_at = new Date().toISOString();
+      return { order_id: orderId, order_status: order.order_status };
     }
     return fetchJson<{ order_id: number; order_status: OrderStatus }>(
       `/api/orders/${orderId}/confirm`,
@@ -582,6 +724,11 @@ export const apiClient = {
     newStatus: LineStatus
   ): Promise<{ order_id: number; order_item_id: number; line_status: LineStatus; order_status: OrderStatus }> {
     if (USE_MOCKS) {
+      const order = mockOrders.find((candidate) => candidate.order_id === orderId);
+      if (!order) throw new Error('Order not found.');
+      const orderItem = order.items?.find((item) => item.order_item_id === lineId);
+      if (!orderItem) throw new Error('Order item not found.');
+
       const bIdx = mockButcherQueue.findIndex((b) => b.order_item_id === lineId);
       if (bIdx >= 0 && newStatus === 'BUTCHER_DONE') {
         const [done] = mockButcherQueue.splice(bIdx, 1);
@@ -599,11 +746,39 @@ export const apiClient = {
           mockKitchenQueue[kIdx].line_status = newStatus;
         }
       }
+      orderItem.line_status = newStatus;
+      order.updated_at = new Date().toISOString();
+      const activeItems = order.items?.filter((item) => item.line_status !== 'CANCELLED') ?? [];
+      if (
+        newStatus === 'READY' &&
+        activeItems.length > 0 &&
+        activeItems.every((item) => item.line_status === 'READY')
+      ) {
+        order.order_status = 'READY';
+        mockDispatchQueue.push({
+          order_id: order.order_id,
+          branch_id: order.branch_id,
+          bill_number: order.bill_number,
+          order_channel: order.order_channel,
+          table_id: order.table_id ?? null,
+          table_no: order.table_no ?? null,
+          customer_name: order.customer_name ?? null,
+          customer_phone: order.customer_phone ?? null,
+          items_count: order.items?.length ?? 0,
+          special_instructions: order.special_instructions ?? null,
+          created_at: order.created_at,
+          updated_at: new Date().toISOString(),
+        });
+      } else if (newStatus === 'READY') {
+        order.order_status = activeItems.some((item) => item.line_status === 'AT_BUTCHER')
+          ? 'AT_BUTCHER'
+          : 'AT_CHEF';
+      }
       return {
         order_id: orderId,
         order_item_id: lineId,
         line_status: newStatus,
-        order_status: newStatus === 'READY' ? 'READY' : 'AT_CHEF',
+        order_status: order.order_status,
       };
     }
     return fetchJson(`/api/orders/${orderId}/lines/${lineId}`, {
@@ -614,10 +789,14 @@ export const apiClient = {
 
   async dispatchOrder(orderId: number): Promise<{ order_id: number; order_status: OrderStatus }> {
     if (USE_MOCKS) {
+      const order = mockOrders.find((candidate) => candidate.order_id === orderId);
+      if (!order) throw new Error('Order not found.');
+      if (order.order_status !== 'READY') throw new Error('Order is not ready for dispatch.');
+
       const dIdx = mockDispatchQueue.findIndex((d) => d.order_id === orderId);
       if (dIdx >= 0) mockDispatchQueue.splice(dIdx, 1);
-      const o = mockOrders.find((ord) => ord.order_id === orderId);
-      if (o) o.order_status = 'DISPATCHED';
+      order.order_status = 'DISPATCHED';
+      order.updated_at = new Date().toISOString();
       return { order_id: orderId, order_status: 'DISPATCHED' };
     }
     return fetchJson<{ order_id: number; order_status: OrderStatus }>(
@@ -695,11 +874,19 @@ export const apiClient = {
   ): Promise<{ order_id: number; order_status: string; totals: OrderTotals }> {
     if (USE_MOCKS) {
       const o = mockOrders.find((ord) => ord.order_id === orderId);
-      if (o) o.order_status = 'BILLED';
+      if (!o) throw new Error('Order not found.');
+      if (!['READY', 'DISPATCHED'].includes(o.order_status)) {
+        throw new Error('Order must be ready or dispatched before billing.');
+      }
+
+      o.order_status = 'BILLED';
+      o.updated_at = new Date().toISOString();
+      const table = mockTables.find((candidate) => candidate.table_id === o.table_id);
+      if (table) table.status = 'Billing';
       return {
         order_id: orderId,
         order_status: 'BILLED',
-        totals: o?.totals ?? { order_id: orderId, items_total: 0, add_ons_total: 0, grand_total: 0 },
+        totals: o.totals ?? { order_id: orderId, items_total: 0, add_ons_total: 0, grand_total: 0 },
       };
     }
     return fetchJson(`/api/orders/${orderId}/bill`, { method: 'POST' });
@@ -711,8 +898,16 @@ export const apiClient = {
   ): Promise<{ simulated: boolean; payment: Payment; order_status: string }> {
     if (USE_MOCKS) {
       const o = mockOrders.find((ord) => ord.order_id === orderId);
-      const amt = o?.totals?.grand_total ?? 0;
-      if (o) o.order_status = 'COMPLETED';
+      if (!o) throw new Error('Order not found.');
+      if (!['BILLED', 'DISPATCHED'].includes(o.order_status)) {
+        throw new Error('Order must be billed before payment.');
+      }
+
+      const amt = o.totals?.grand_total ?? 0;
+      o.order_status = 'COMPLETED';
+      o.updated_at = new Date().toISOString();
+      const table = mockTables.find((candidate) => candidate.table_id === o.table_id);
+      if (table) table.status = 'Available';
       const payment: Payment = {
         payment_id: Date.now(),
         order_id: orderId,
@@ -783,18 +978,24 @@ export const apiClient = {
     comments?: string;
   }): Promise<{ feedback: CustomerFeedback }> {
     if (USE_MOCKS) {
+      const order = mockOrders.find((candidate) => candidate.tracking_token === data.tracking_token);
+      if (!order) throw new Error('Order not found for this tracking token.');
+      if (order.order_status !== 'COMPLETED') {
+        throw new Error('Feedback can only be submitted after the order is completed.');
+      }
+
       const fb: CustomerFeedback = {
         feedback_id: Date.now(),
         customer_id: 1,
-        order_id: 105,
+        order_id: order.order_id,
         rating: data.rating,
         comments: data.comments ?? null,
         submitted_at: new Date().toISOString(),
       };
       mockFeedbackResponse.feedback.unshift({
         ...fb,
-        bill_number: 'KHI1-20261201-0001',
-        customer_name: 'Guest',
+        bill_number: order.bill_number,
+        customer_name: order.customer_name ?? 'Guest',
       });
       return { feedback: fb };
     }

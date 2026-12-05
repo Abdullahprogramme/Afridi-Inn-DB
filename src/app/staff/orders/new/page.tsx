@@ -121,7 +121,7 @@ export default function NewDineInOrderPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {tables.map((t) => {
             const isAvailable = t.status === 'Available';
             const isSelected = selectedTableId === t.table_id;
@@ -131,7 +131,7 @@ export default function NewDineInOrderPage() {
                 type="button"
                 disabled={!isAvailable}
                 onClick={() => setSelectedTableId(t.table_id)}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`min-w-0 p-3 rounded-lg border text-left transition-all ${
                   isSelected
                     ? 'bg-[#FFEDD5] border-2 border-[#C2410C] shadow-sm'
                     : isAvailable
@@ -139,11 +139,11 @@ export default function NewDineInOrderPage() {
                       : 'bg-[#F3EEE6] border-[#E7E0D6] opacity-65 cursor-not-allowed'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-mono font-bold text-base text-[#1C1917]">
+                <div className="flex min-w-0 items-center justify-between gap-1 mb-1.5">
+                  <span className="min-w-0 font-mono font-bold text-base text-[#1C1917]">
                     T-{t.table_no}
                   </span>
-                  <span className="text-[11px] text-[#57534E]">{t.capacity} seats</span>
+                  <span className="shrink-0 text-[11px] text-[#57534E]">{t.capacity} seats</span>
                 </div>
                 <StatusBadge status={t.status} type="table" />
               </button>
@@ -155,11 +155,11 @@ export default function NewDineInOrderPage() {
       {/* Step 2 & 3: Menu Picker + Live Cart */}
       <div className="flex min-w-0 flex-col items-start gap-6 xl:flex-row">
         <div className="w-full min-w-0 flex-1 space-y-4">
-          <div className="flex min-w-0 items-center gap-2 overflow-x-auto border-b border-[#E7E0D6] pb-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[#E7E0D6] pb-2">
             <button
               type="button"
               onClick={() => setSelectedCat(null)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
                 selectedCat === null
                   ? 'bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA]'
                   : 'bg-white border border-[#E7E0D6] text-[#57534E]'
@@ -172,7 +172,7 @@ export default function NewDineInOrderPage() {
                 key={cat.category_id}
                 type="button"
                 onClick={() => setSelectedCat(cat.category_id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
                   selectedCat === cat.category_id
                     ? 'bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA]'
                     : 'bg-white border border-[#E7E0D6] text-[#57534E]'

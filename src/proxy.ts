@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const PUBLIC_STAFF_PATHS = ['/staff/login'];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Only protect /staff/** routes
@@ -29,4 +29,3 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: ['/staff/:path*'],
 };
-
