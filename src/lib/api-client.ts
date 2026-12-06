@@ -43,12 +43,11 @@ import {
 } from '@/lib/mocks';
 
 /**
- * Universal API Client with automatic Mock Data fallback.
- * Reads NEXT_PUBLIC_USE_MOCKS:
- * - 'true' (default during standalone frontend dev) -> uses rich in-memory mock data
- * - 'false' -> calls live Next.js App Router API endpoints backed by PostgreSQL
+ * Universal API Client with explicit mock mode for isolated demos and tests.
+ * Set NEXT_PUBLIC_USE_MOCKS='true' to use in-memory data; otherwise calls the
+ * live Next.js App Router API endpoints backed by PostgreSQL.
  */
-export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS !== 'false';
+export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 export const MOCK_DEMO_PASSWORD = 'demo';
 export const MOCK_DEMO_MANAGER_USERNAME = 'demo_manager';
@@ -57,6 +56,22 @@ export const MOCK_DEMO_ACCOUNTS = [
   { role: 'Manager', username: MOCK_DEMO_MANAGER_USERNAME, employeeRole: 'MANAGER' },
   { role: 'Cashier', username: 'demo_cashier', employeeRole: 'CASHIER' },
   { role: 'Chef', username: 'demo_chef', employeeRole: 'CHEF' },
+  { role: 'Butcher', username: 'demo_butcher', employeeRole: 'BUTCHER' },
+] as const;
+
+export const SEEDED_STAFF_PASSWORD = 'Afridi@2026';
+export const SEEDED_STAFF_MANAGER_USERNAME = 'tariq_mgr';
+export const SEEDED_STAFF_ACCOUNTS = [
+  { role: 'Owner', username: 'junaid_owner' },
+  { role: 'Manager', username: SEEDED_STAFF_MANAGER_USERNAME },
+  { role: 'F&B Manager', username: 'faisal_fb' },
+  { role: 'GRO', username: 'zeeshan_gro' },
+  { role: 'Cashier', username: 'kamran_cashier' },
+  { role: 'Order Taker', username: 'bilal_taker' },
+  { role: 'Waiter', username: 'imran_waiter' },
+  { role: 'Butcher', username: 'bashir_butcher' },
+  { role: 'Chef', username: 'shafi_chef' },
+  { role: 'Dispatch', username: 'sohail_dispatch' },
 ] as const;
 
 type MockOrderItem = NonNullable<CustomerOrder['items']>[number] & {

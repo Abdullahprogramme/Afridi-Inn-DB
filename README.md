@@ -72,6 +72,24 @@ ALTER DATABASE afridi_inn SET timezone TO 'Asia/Karachi';
    - **Stored Procedures:** `sp_place_order`, `sp_confirm_online_order`, `sp_advance_line`, `sp_dispatch_order`, `sp_generate_bill`, `sp_record_payment`, and `sp_cancel_order`.
 4. **`db/04_seed.sql`**: inserts the reference data, including branches, employees, menu items, add-ons, and tables.
 5. **`db/04b_seed_orders.sql`**: inserts sample customers and orders in each workflow status. Run it after `04_seed.sql`.
+6. **`db/06_seed_test_staff.sql`**: optional, repeatable upsert for one development login per staff role. Run it after `04_seed.sql` if those test accounts need to be restored.
+
+### Seeded development staff logins
+
+The seed scripts create one test account for each login role. These share the password `Afridi@2026`; select a username on the development staff login page to prefill both fields. The credentials are exposed only outside production and must not be used for a real deployment.
+
+| Role | Username |
+| :--- | :--- |
+| Owner | `junaid_owner` |
+| Manager | `tariq_mgr` |
+| F&B Manager | `faisal_fb` |
+| GRO | `zeeshan_gro` |
+| Cashier | `kamran_cashier` |
+| Order Taker | `bilal_taker` |
+| Waiter | `imran_waiter` |
+| Butcher | `bashir_butcher` |
+| Chef | `shafi_chef` |
+| Dispatch | `sohail_dispatch` |
 
 ### Connect the application to PostgreSQL
 
@@ -128,10 +146,10 @@ pgAdmin is an administration client; it does not connect the web app to the data
    # Default Branch
    DEFAULT_BRANCH_CODE=KHI1
 
-   # Mocks Switch: set to 'true' for standalone UI mock mode, or 'false' to call backend APIs
-   NEXT_PUBLIC_USE_MOCKS=true
+   # Optional: set to 'true' only for in-memory demo mode (default: PostgreSQL)
+   NEXT_PUBLIC_USE_MOCKS=false
    ```
-   The example URL uses sample credentials. Replace its username, password, host, and port with the values for your PostgreSQL server as described above. For real database-backed screens, set `NEXT_PUBLIC_USE_MOCKS=false` before starting or restarting the app.
+   The example URL uses sample credentials. Replace its username, password, host, and port with the values for your PostgreSQL server as described above. Restart the app after changing environment variables.
 
 4. **Run the Development Server**:
    ```bash

@@ -124,10 +124,10 @@ export default function BillingDetailPage({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="receipt-layout grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Printable Bill Card */}
-        <Card className="lg:col-span-2 p-6 sm:p-8 print-only-card space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#E7E0D6]">
+        <Card className="receipt-card lg:col-span-2 p-6 sm:p-8 space-y-6">
+          <div className="receipt-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#E7E0D6]">
             <div>
               <h2 className="text-2xl font-extrabold text-[#1C1917]">Afridi Inn</h2>
               <p className="text-xs text-[#57534E] mt-1">
@@ -149,7 +149,7 @@ export default function BillingDetailPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-between gap-2 text-xs bg-[#FAF7F2] p-3 rounded-md border border-[#E7E0D6]">
+          <div className="receipt-meta flex flex-wrap justify-between gap-2 text-xs bg-[#FAF7F2] p-3 rounded-md border border-[#E7E0D6]">
             <span>
               <strong>Channel:</strong> {order.order_channel}
             </span>
@@ -164,7 +164,7 @@ export default function BillingDetailPage({
           </div>
 
           {/* Line Items */}
-          <div className="overflow-x-auto">
+          <div className="receipt-screen-items overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E7E0D6] text-xs uppercase text-[#57534E]">
                 <tr>
@@ -206,8 +206,32 @@ export default function BillingDetailPage({
             </table>
           </div>
 
+          <div className="receipt-print-items">
+            {(order.items ?? [])
+              .filter((item) => item.line_status !== 'CANCELLED')
+              .map((item) => (
+                <div key={item.order_item_id} className="receipt-print-item">
+                  <p className="font-semibold">
+                    {item.item_name} <span className="font-normal">({item.size_label})</span>
+                  </p>
+                  <div className="flex justify-between gap-2 text-xs font-mono">
+                    <span>
+                      {item.quantity} × {formatMoney(item.unit_price_at_order)}
+                    </span>
+                    <span>{formatMoney(item.quantity * item.unit_price_at_order)}</span>
+                  </div>
+                  {(item.add_ons ?? []).map((addOn) => (
+                    <p key={addOn.add_on_id} className="text-xs">
+                      + {addOn.quantity} × {addOn.add_on_name} @{' '}
+                      {formatMoney(addOn.unit_price_at_order)}
+                    </p>
+                  ))}
+                </div>
+              ))}
+          </div>
+
           {/* Totals */}
-          <div className="pt-4 border-t border-[#E7E0D6] space-y-2 max-w-xs ml-auto">
+          <div className="receipt-totals pt-4 border-t border-[#E7E0D6] space-y-2 max-w-xs ml-auto">
             <div className="flex justify-between text-sm text-[#57534E]">
               <span>Items Total</span>
               <span className="font-mono">{formatMoney(order.totals?.items_total ?? 0)}</span>
@@ -222,7 +246,7 @@ export default function BillingDetailPage({
             </div>
           </div>
 
-          <p className="text-center text-xs text-stone-400 pt-4 border-t border-dashed border-[#E7E0D6]">
+          <p className="receipt-footer text-center text-xs text-stone-400 pt-4 border-t border-dashed border-[#E7E0D6]">
             Thank you for dining at Afridi Inn · Prices include all applicable charges.
           </p>
         </Card>

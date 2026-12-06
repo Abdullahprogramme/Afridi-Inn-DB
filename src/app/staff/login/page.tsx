@@ -12,14 +12,27 @@ import {
   MOCK_DEMO_ACCOUNTS,
   MOCK_DEMO_MANAGER_USERNAME,
   MOCK_DEMO_PASSWORD,
+  SEEDED_STAFF_ACCOUNTS,
+  SEEDED_STAFF_MANAGER_USERNAME,
+  SEEDED_STAFF_PASSWORD,
   USE_MOCKS,
 } from '@/lib/api-client';
 import { toast } from 'sonner';
 
+const SHOW_TEST_CREDENTIALS = process.env.NODE_ENV !== 'production';
+
 export default function StaffLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState(USE_MOCKS ? MOCK_DEMO_MANAGER_USERNAME : '');
-  const [password, setPassword] = useState(USE_MOCKS ? MOCK_DEMO_PASSWORD : '');
+  const [username, setUsername] = useState(
+    SHOW_TEST_CREDENTIALS
+      ? USE_MOCKS
+        ? MOCK_DEMO_MANAGER_USERNAME
+        : SEEDED_STAFF_MANAGER_USERNAME
+      : ''
+  );
+  const [password, setPassword] = useState(
+    SHOW_TEST_CREDENTIALS ? (USE_MOCKS ? MOCK_DEMO_PASSWORD : SEEDED_STAFF_PASSWORD) : ''
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -122,42 +135,85 @@ export default function StaffLoginPage() {
               </Button>
             </form>
 
-            <StaffAccountCard className="mt-6 lg:hidden" />
+            <StaffAccountCard
+              className="mt-6 lg:hidden"
+              onSelectAccount={(selectedUsername, selectedPassword) => {
+                setUsername(selectedUsername);
+                setPassword(selectedPassword);
+              }}
+            />
           </CardContent>
         </Card>
       </div>
-      <StaffAccountCard className="fixed bottom-6 right-6 z-10 hidden w-80 shadow-xl lg:block" />
+      <StaffAccountCard
+        className="fixed bottom-6 right-6 z-10 hidden w-80 shadow-xl lg:block"
+        onSelectAccount={(selectedUsername, selectedPassword) => {
+          setUsername(selectedUsername);
+          setPassword(selectedPassword);
+        }}
+      />
     </div>
   );
 }
 
-function StaffAccountCard({ className }: { className?: string }) {
+function StaffAccountCard({
+  className,
+  onSelectAccount,
+}: {
+  className?: string;
+  onSelectAccount: (username: string, password: string) => void;
+}) {
+  const accounts = USE_MOCKS ? MOCK_DEMO_ACCOUNTS : SEEDED_STAFF_ACCOUNTS;
+  const sharedPassword = USE_MOCKS ? MOCK_DEMO_PASSWORD : SEEDED_STAFF_PASSWORD;
+
   return (
     <section
       aria-label="Staff sign-in information"
       className={`rounded-xl border border-[#E7E0D6] bg-white/95 p-4 text-sm text-[#57534E] shadow-sm backdrop-blur ${className ?? ''}`}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-bold text-[#1C1917]">{USE_MOCKS ? 'Demo access' : 'Staff access'}</h2>
+        <h2 className="font-bold text-[#1C1917]">
+          {SHOW_TEST_CREDENTIALS
+            ? USE_MOCKS
+              ? 'Demo access'
+              : 'Seeded test access'
+            : 'Staff access'}
+        </h2>
         <span className="rounded-full bg-[#FFEDD5] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#9A3412]">
-          {USE_MOCKS ? 'Mock mode' : 'Live sign-in'}
+          {SHOW_TEST_CREDENTIALS ? (USE_MOCKS ? 'Mock mode' : 'Test database') : 'Live sign-in'}
         </span>
       </div>
-      {USE_MOCKS ? (
+      {SHOW_TEST_CREDENTIALS ? (
         <div className="space-y-2 rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">
-          <p>Mock-only demo accounts:</p>
+          <p>{USE_MOCKS ? 'Mock-only demo accounts:' : 'Seeded test database accounts:'}</p>
           <dl className="space-y-1">
-            {MOCK_DEMO_ACCOUNTS.map((account) => (
+            {accounts.map((account) => (
               <div key={account.role} className="flex items-center justify-between gap-2">
                 <dt className="font-semibold">{account.role}</dt>
-                <dd className="font-mono">{account.username}</dd>
+                <dd>
+                  <button
+                    type="button"
+                    aria-label={`Use ${account.role} account ${account.username}`}
+                    onClick={() => onSelectAccount(account.username, sharedPassword)}
+                    className="font-mono text-[#9A3412] underline-offset-2 hover:underline"
+                  >
+                    {account.username}
+                  </button>
+                </dd>
               </div>
             ))}
             <div className="flex items-center justify-between gap-2 border-t border-[#E7E0D6] pt-1">
-              <dt className="font-semibold">Shared demo password</dt>
-              <dd className="font-mono">{MOCK_DEMO_PASSWORD}</dd>
+              <dt className="font-semibold">
+                {USE_MOCKS ? 'Shared demo password' : 'Shared test password'}
+              </dt>
+              <dd className="font-mono">{sharedPassword}</dd>
             </div>
           </dl>
+          {!USE_MOCKS && (
+            <p className="pt-1 text-[10px] text-stone-500">
+              Development-only test accounts. Do not use in production.
+            </p>
+          )}
         </div>
       ) : (
         <p className="rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs leading-relaxed">

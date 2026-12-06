@@ -145,7 +145,13 @@ export default function KitchenQueuePage() {
                         Portion: {line.size_label}
                       </p>
                       {line.item_notes && (
-                        <p className="mt-2 p-2.5 rounded bg-amber-900/30 border border-amber-600/40 text-xs text-amber-200">
+                        <p
+                          className={`mt-2 p-2.5 rounded border text-xs ${
+                            darkMode
+                              ? 'bg-amber-950/60 border-amber-700 text-amber-100'
+                              : 'bg-amber-50 border-amber-200 text-amber-900'
+                          }`}
+                        >
                           Note: {line.item_notes}
                         </p>
                       )}

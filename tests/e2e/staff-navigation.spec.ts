@@ -31,10 +31,15 @@ test('staff sign-in guidance is readable on mobile and pinned in a desktop corne
   await expect(accountCard).toContainText('Manager');
   await expect(accountCard).toContainText('Cashier');
   await expect(accountCard).toContainText('Chef');
+  await expect(accountCard).toContainText('Butcher');
   await expect(accountCard).toContainText('demo_manager');
+  await expect(accountCard).toContainText('demo_butcher');
   await expect(accountCard).toContainText('Shared demo password');
   await expect(accountCard).toContainText('demo');
   await expect(page.getByLabel('Username')).toHaveValue('demo_manager');
+  await expect(page.getByRole('textbox', { name: 'Password' })).toHaveValue('demo');
+  await accountCard.getByRole('button', { name: 'Use Butcher account demo_butcher' }).click();
+  await expect(page.getByLabel('Username')).toHaveValue('demo_butcher');
   await expect(page.getByRole('textbox', { name: 'Password' })).toHaveValue('demo');
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -45,6 +50,50 @@ test('staff sign-in guidance is readable on mobile and pinned in a desktop corne
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(accountCard).toHaveClass(/fixed/);
+});
+
+test('butcher can sign in and open the butcher queue', async ({ page }) => {
+  await page.goto('/staff/login');
+  await page.getByLabel('Username').fill('demo_butcher');
+  await page.getByRole('textbox', { name: 'Password' }).fill('demo');
+  await page.getByRole('button', { name: 'Sign In to Staff Portal' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+  await expect(page.getByRole('heading', { name: 'Butcher Workspace' })).toBeVisible();
+
+  await page.goto('/staff/butcher');
+  await expect(page.getByRole('heading', { name: 'Butcher Station Queue' })).toBeVisible();
+});
+
+test('butcher and chef notes stay readable in dark and light modes', async ({ page }) => {
+  await signInAsManager(page);
+
+  for (const path of ['/staff/butcher', '/staff/kitchen']) {
+    await page.goto(path);
+    const note = page.getByText(/^Note:/).first();
+    await expect(note).toBeVisible();
+    await expect(note).toHaveClass(/text-amber-100/);
+
+    await page.getByRole('button', { name: 'Light Mode' }).click();
+    await expect(note).toHaveClass(/bg-amber-50/);
+    await expect(note).toHaveClass(/text-amber-900/);
+  }
+});
+
+test('receipt switches to a narrow vertical layout when printing', async ({ page }) => {
+  await signInAsManager(page);
+  await page.goto('/staff/billing/101');
+  await expect(page.getByRole('heading', { name: 'Afridi Inn' })).toBeVisible();
+
+  await page.emulateMedia({ media: 'print' });
+  const receipt = page.locator('.receipt-layout');
+  const layout = await receipt.evaluate((element) => ({
+    display: getComputedStyle(element).display,
+    width: element.getBoundingClientRect().width,
+  }));
+  expect(layout.display).toBe('block');
+  expect(layout.width).toBeLessThan(300);
+  await expect(receipt.locator('.receipt-print-items')).toBeVisible();
+  await expect(receipt.locator('.receipt-screen-items')).toBeHidden();
 });
 
 test('online order completes through butcher, kitchen, dispatch, and payment', async ({ page }) => {
