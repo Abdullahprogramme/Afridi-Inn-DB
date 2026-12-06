@@ -1471,4 +1471,15 @@ List everything done here. After each task completion update this list.
     - Merged to main as 484bd08. Full-repository lint still has pre-existing
       violations outside the changed files.
 
+
+15. Person 3 (Backend B — Huzaifa, 6 Dec 2026) completed C7 integration tests and live PostgreSQL 18 verification:
+  - Configured local PostgreSQL 18 connectivity from WSL2 to Windows host (127.0.0.1:5432) and verified the seeded afridi_inn database (KHI1 & KHI2 branches, staff, menu, tables, and stored procedures).
+  - Updated vitest.config.mts to load .env.local and run both unit and integration suites (added "test:integration": "vitest run tests/integration" in package.json).
+  - Added tests/integration/orders.test.ts (C7 verification of Person 2's slice against live PostgreSQL 18):
+      1. Dine-in order placement via sp_place_order, automatic table Occupied status sync, and pre-billing line modifications (add, update quantity/notes, instructions).
+      2. Butcher & chef line progression via sp_advance_line (AT_BUTCHER -> BUTCHER_DONE -> COOKING -> READY), queue visibility (v_butcher_queue, v_kitchen_queue), parent order status rollup to READY, and trg_block_edit_after_bill enforcement once COMPLETED.
+      3. Online order placement with public tracking_token, cashier confirmation via sp_confirm_online_order, authorized MANAGER/GRO cancellation via sp_cancel_order, and public tracking reflection via v_order_tracking.
+  - Current status: All 5 Vitest test files (22 unit tests + 3 live PostgreSQL integration tests = 25/25 passing) are green and synced across Huzaifa and main branches.
+  - Remaining for Person 3: export docs/postman/platform.json, complete C6 self-check & remaining C7 route-level checks (dispatch, branch isolation, role guards), and C8 (UI screen verification, EXPLAIN ANALYZE on sales report, and Report Section 5).
+
 ================================================================================
