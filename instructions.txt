@@ -1483,3 +1483,9 @@ List everything done here. After each task completion update this list.
   - Remaining for Person 3: export docs/postman/platform.json, complete C6 self-check & remaining C7 route-level checks (dispatch, branch isolation, role guards), and C8 (UI screen verification, EXPLAIN ANALYZE on sales report, and Report Section 5).
 
 ================================================================================
+
+16. Person 2 (Backend A - Fatima, Dec 2026) completed B5, B6, and B7 verification & testing:
+  - Completed B5 self-check across orders, queues, and tracking routes and B6 cross-check of Person 3's slice (auth, menus, tables, billing, payments, feedback, reports, employees, branches).
+  - Added tests/unit/orders.transitions.test.ts and passed all 28 unit/integration tests across 6 Vitest test files.
+  - Verified live PostgreSQL integration with NEXT_PUBLIC_USE_MOCKS=false across /order, /order/confirmed, /track/[token], /staff/orders, /staff/orders/new, /staff/orders/[id], /staff/butcher, /staff/kitchen, /staff/dispatch, and /staff/billing/[id], plus cancellation reason display on /track/[token].
+  - Recorded UI bug/UX observations for Abdullah and prepared Report Section 5 documentation and pgAdmin query screenshots.
