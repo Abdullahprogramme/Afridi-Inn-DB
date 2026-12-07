@@ -187,8 +187,7 @@ export default function NewDineInOrderPage() {
             {displayedItems.map((item) => (
               <Card
                 key={`${item.menu_item_id}-${item.size_id}`}
-                className="p-4 flex flex-col justify-between hover:border-[#C2410C] transition-colors cursor-pointer"
-                onClick={() => setModalItem(item)}
+                className="p-4 flex flex-col justify-between hover:border-[#C2410C] transition-colors"
               >
                 <div>
                   <div className="flex min-w-0 items-start justify-between gap-2">
@@ -202,7 +201,12 @@ export default function NewDineInOrderPage() {
                   <p className="text-xs text-[#57534E] mt-1">{item.size_label}</p>
                 </div>
                 <div className="pt-3 mt-3 border-t border-[#E7E0D6] flex justify-end">
-                  <Button type="button" size="sm" variant="secondary">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setModalItem(item)}
+                  >
                     Add Dish
                   </Button>
                 </div>
@@ -227,7 +231,7 @@ export default function NewDineInOrderPage() {
             </div>
 
             {cartItems.length === 0 ? (
-              <p className="py-8 text-center text-xs text-stone-400">
+              <p className="py-8 text-center text-xs text-[#57534E]">
                 Tap dishes on the left to build the guest&apos;s order.
               </p>
             ) : (
@@ -240,7 +244,7 @@ export default function NewDineInOrderPage() {
                         {cItem.size_label} · {formatMoney(cItem.unit_price)}
                       </p>
                       {cItem.add_ons.map((ao) => (
-                        <p key={ao.add_on_id} className="text-[10px] text-stone-500">
+                        <p key={ao.add_on_id} className="text-[10px] text-[#57534E]">
                           + {ao.add_on_name} ({formatMoney(ao.price)})
                         </p>
                       ))}
@@ -249,8 +253,9 @@ export default function NewDineInOrderPage() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
+                        aria-label={`Decrease ${cItem.item_name} quantity`}
                         onClick={() => updateQuantity(cItem.id, -1)}
-                        className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200"
+                        className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
@@ -259,15 +264,17 @@ export default function NewDineInOrderPage() {
                       </span>
                       <button
                         type="button"
+                        aria-label={`Increase ${cItem.item_name} quantity`}
                         onClick={() => updateQuantity(cItem.id, 1)}
-                        className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200"
+                        className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
+                        aria-label={`Remove ${cItem.item_name} from order`}
                         onClick={() => removeItem(cItem.id)}
-                        className="text-stone-300 hover:text-red-500 ml-1"
+                        className="min-w-9 min-h-9 flex items-center justify-center text-[#57534E] hover:text-red-700 ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

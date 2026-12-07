@@ -15,13 +15,15 @@ export default function KitchenQueuePage() {
   const [loading, setLoading] = useState(true);
   const [darkMode, setDarkMode] = useState(true);
   const [busyLineId, setBusyLineId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchQueue = useCallback(async () => {
     try {
       const data = await apiClient.getKitchenQueue();
       setItems(data);
-    } catch {
-      // silent during polling
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load kitchen queue.');
     } finally {
       setLoading(false);
     }
@@ -33,17 +35,10 @@ export default function KitchenQueuePage() {
 
   usePolling(fetchQueue, 5000, true);
 
-  const handleAdvance = async (
-    line: KitchenQueueItem,
-    nextStatus: 'COOKING' | 'READY'
-  ) => {
+  const handleAdvance = async (line: KitchenQueueItem, nextStatus: 'COOKING' | 'READY') => {
     setBusyLineId(line.order_item_id);
     try {
-      const res = await apiClient.advanceOrderLine(
-        line.order_id,
-        line.order_item_id,
-        nextStatus
-      );
+      const res = await apiClient.advanceOrderLine(line.order_id, line.order_item_id, nextStatus);
       toast.success(
         nextStatus === 'COOKING'
           ? `Cooking started: ${line.item_name}`
@@ -86,10 +81,26 @@ export default function KitchenQueuePage() {
         </div>
       </div>
 
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {loading
+          ? 'Loading kitchen queue.'
+          : loadError
+            ? ''
+            : `${items.length} lines waiting in the kitchen queue.`}
+      </p>
+      {loadError && (
+        <p
+          role="alert"
+          className="mt-4 rounded-md border border-[#FECACA] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]"
+        >
+          Could not refresh the kitchen queue: {loadError}
+        </p>
+      )}
+
       <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-stone-400">Loading kitchen queue...</p>
-        ) : items.length === 0 ? (
+          <p className="text-sm text-[#57534E]">Loading kitchen queue...</p>
+        ) : loadError && items.length === 0 ? null : items.length === 0 ? (
           <EmptyState
             icon={ChefHat}
             title="Kitchen queue is clear"
@@ -131,7 +142,11 @@ export default function KitchenQueuePage() {
                       </div>
                     </div>
 
-                    <div className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                    <div
+                      className={`text-xs font-semibold uppercase tracking-wider ${
+                        darkMode ? 'text-stone-300' : 'text-[#57534E]'
+                      }`}
+                    >
                       {line.order_channel === 'DINE_IN'
                         ? `Dine-In · Table ${line.table_no ?? line.table_id}`
                         : 'ONLINE ORDER'}
@@ -141,7 +156,9 @@ export default function KitchenQueuePage() {
                       <p className="text-xl font-extrabold">
                         {line.quantity}x {line.item_name}
                       </p>
-                      <p className={`text-sm mt-0.5 ${darkMode ? 'text-stone-300' : 'text-[#57534E]'}`}>
+                      <p
+                        className={`text-sm mt-0.5 ${darkMode ? 'text-stone-300' : 'text-[#57534E]'}`}
+                      >
                         Portion: {line.size_label}
                       </p>
                       {line.item_notes && (

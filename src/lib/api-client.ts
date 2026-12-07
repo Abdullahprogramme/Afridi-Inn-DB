@@ -49,6 +49,16 @@ import {
  */
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
+class ApiResponseError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = 'ApiResponseError';
+  }
+}
+
 export const MOCK_DEMO_PASSWORD = 'demo';
 export const MOCK_DEMO_MANAGER_USERNAME = 'demo_manager';
 export const MOCK_DEMO_ACCOUNTS = [
@@ -105,8 +115,7 @@ function createMockOrderItems(
       size_id: inputItem.size_id,
       quantity: inputItem.quantity,
       unit_price_at_order: menuItem.price,
-      line_status:
-        channel === 'DINE_IN' && menuItem.requires_butcher ? 'AT_BUTCHER' : 'PENDING',
+      line_status: channel === 'DINE_IN' && menuItem.requires_butcher ? 'AT_BUTCHER' : 'PENDING',
       item_notes: inputItem.notes ?? null,
       item_name: menuItem.item_name,
       size_label: menuItem.size_label,
@@ -133,10 +142,7 @@ function createMockOrderItems(
   });
 }
 
-function getMockOrderTotals(
-  orderId: number,
-  items: MockOrderItem[]
-): OrderTotals {
+function getMockOrderTotals(orderId: number, items: MockOrderItem[]): OrderTotals {
   const itemsTotal = items.reduce(
     (total, item) => total + item.quantity * item.unit_price_at_order,
     0
@@ -173,7 +179,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     const message =
       (data as { error?: { message?: string } })?.error?.message ||
       `Request failed (${res.status})`;
-    throw new Error(message);
+    throw new ApiResponseError(message, res.status);
   }
   return data as T;
 }
@@ -215,9 +221,7 @@ export const apiClient = {
         ? mockMenuItems
         : mockMenuItems.filter((i) => i.category_is_active && i.is_available);
     }
-    return fetchJson<FullMenuItem[]>(
-      `/api/menu${includeInactive ? '?includeInactive=true' : ''}`
-    );
+    return fetchJson<FullMenuItem[]>(`/api/menu${includeInactive ? '?includeInactive=true' : ''}`);
   },
 
   async getCategories(): Promise<MenuCategory[]> {
@@ -385,7 +389,12 @@ export const apiClient = {
       const ref = mockMenuItems.find((m) => m.menu_item_id === data.menu_item_id);
       const sizeId = Date.now();
       if (ref) {
-        mockMenuItems.push({ ...ref, size_id: sizeId, size_label: data.size_label, price: data.price });
+        mockMenuItems.push({
+          ...ref,
+          size_id: sizeId,
+          size_label: data.size_label,
+          price: data.price,
+        });
       }
       return { size: { size_id: sizeId, ...data } };
     }
@@ -425,9 +434,7 @@ export const apiClient = {
     if (USE_MOCKS) {
       return includeInactive ? mockAddOns : mockAddOns.filter((a) => a.is_available);
     }
-    return fetchJson<AddOn[]>(
-      `/api/menu/add-ons${includeInactive ? '?includeInactive=true' : ''}`
-    );
+    return fetchJson<AddOn[]>(`/api/menu/add-ons${includeInactive ? '?includeInactive=true' : ''}`);
   },
 
   async createAddOn(data: { add_on_name: string; price: number }): Promise<{ add_on: AddOn }> {
@@ -464,9 +471,7 @@ export const apiClient = {
   // ---------------------------------------------------------------------------
   async getTables(branchId?: number): Promise<RestaurantTable[]> {
     if (USE_MOCKS) {
-      return branchId
-        ? mockTables.filter((t) => t.branch_id === branchId)
-        : mockTables;
+      return branchId ? mockTables.filter((t) => t.branch_id === branchId) : mockTables;
     }
     const qs = branchId ? `?branchId=${branchId}` : '';
     return fetchJson<RestaurantTable[]>(`/api/tables${qs}`);
@@ -554,7 +559,11 @@ export const apiClient = {
     if (USE_MOCKS) {
       const id = 100 + mockOrders.length + 1;
       const bill = `KHI1-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(id).padStart(4, '0')}`;
-      const token = (Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2) + '0000000000000000').slice(0, 32);
+      const token = (
+        Math.random().toString(16).slice(2) +
+        Math.random().toString(16).slice(2) +
+        '0000000000000000'
+      ).slice(0, 32);
       const createdAt = new Date().toISOString();
       const items = createMockOrderItems(input.items, id, 'ONLINE');
       const totals = getMockOrderTotals(id, items);
@@ -699,7 +708,9 @@ export const apiClient = {
     });
   },
 
-  async confirmOnlineOrder(orderId: number): Promise<{ order_id: number; order_status: OrderStatus }> {
+  async confirmOnlineOrder(
+    orderId: number
+  ): Promise<{ order_id: number; order_status: OrderStatus }> {
     if (USE_MOCKS) {
       const order = mockOrders.find((o) => o.order_id === orderId);
       if (!order) throw new Error('Order not found.');
@@ -752,7 +763,12 @@ export const apiClient = {
     orderId: number,
     lineId: number,
     newStatus: LineStatus
-  ): Promise<{ order_id: number; order_item_id: number; line_status: LineStatus; order_status: OrderStatus }> {
+  ): Promise<{
+    order_id: number;
+    order_item_id: number;
+    line_status: LineStatus;
+    order_status: OrderStatus;
+  }> {
     if (USE_MOCKS) {
       const order = mockOrders.find((candidate) => candidate.order_id === orderId);
       if (!order) throw new Error('Order not found.');
@@ -865,9 +881,7 @@ export const apiClient = {
   // ---------------------------------------------------------------------------
   async getButcherQueue(branchId?: number): Promise<ButcherQueueItem[]> {
     if (USE_MOCKS) {
-      return branchId
-        ? mockButcherQueue.filter((q) => q.branch_id === branchId)
-        : mockButcherQueue;
+      return branchId ? mockButcherQueue.filter((q) => q.branch_id === branchId) : mockButcherQueue;
     }
     return fetchJson<ButcherQueueItem[]>(
       `/api/queues/butcher${branchId ? `?branchId=${branchId}` : ''}`
@@ -876,9 +890,7 @@ export const apiClient = {
 
   async getKitchenQueue(branchId?: number): Promise<KitchenQueueItem[]> {
     if (USE_MOCKS) {
-      return branchId
-        ? mockKitchenQueue.filter((q) => q.branch_id === branchId)
-        : mockKitchenQueue;
+      return branchId ? mockKitchenQueue.filter((q) => q.branch_id === branchId) : mockKitchenQueue;
     }
     return fetchJson<KitchenQueueItem[]>(
       `/api/queues/kitchen${branchId ? `?branchId=${branchId}` : ''}`
@@ -997,8 +1009,9 @@ export const apiClient = {
     }
     try {
       return await fetchJson<PublicTrackingPayload>(`/api/tracking/${token}`);
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof ApiResponseError && error.status === 404) return null;
+      throw error;
     }
   },
 
@@ -1008,7 +1021,9 @@ export const apiClient = {
     comments?: string;
   }): Promise<{ feedback: CustomerFeedback }> {
     if (USE_MOCKS) {
-      const order = mockOrders.find((candidate) => candidate.tracking_token === data.tracking_token);
+      const order = mockOrders.find(
+        (candidate) => candidate.tracking_token === data.tracking_token
+      );
       if (!order) throw new Error('Order not found for this tracking token.');
       if (order.order_status !== 'COMPLETED') {
         throw new Error('Feedback can only be submitted after the order is completed.');
@@ -1077,13 +1092,9 @@ export const apiClient = {
   // ---------------------------------------------------------------------------
   async getEmployees(branchId?: number): Promise<Employee[]> {
     if (USE_MOCKS) {
-      return branchId
-        ? mockEmployees.filter((e) => e.branch_id === branchId)
-        : mockEmployees;
+      return branchId ? mockEmployees.filter((e) => e.branch_id === branchId) : mockEmployees;
     }
-    return fetchJson<Employee[]>(
-      `/api/employees${branchId ? `?branchId=${branchId}` : ''}`
-    );
+    return fetchJson<Employee[]>(`/api/employees${branchId ? `?branchId=${branchId}` : ''}`);
   },
 
   async createEmployee(data: {

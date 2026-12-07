@@ -139,6 +139,7 @@ export function ItemCustomizationDialog({
               type="button"
               size="sm"
               variant="secondary"
+              aria-label="Decrease quantity"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             >
               -
@@ -148,6 +149,7 @@ export function ItemCustomizationDialog({
               type="button"
               size="sm"
               variant="secondary"
+              aria-label="Increase quantity"
               onClick={() => setQuantity((q) => Math.min(50, q + 1))}
             >
               +
@@ -181,9 +183,7 @@ export function ItemCustomizationDialog({
                       />
                       <span>{addon.add_on_name}</span>
                     </div>
-                    <span className="font-mono text-stone-600">
-                      +{formatMoney(addon.price)}
-                    </span>
+                    <span className="font-mono text-stone-600">+{formatMoney(addon.price)}</span>
                   </label>
                 );
               })}

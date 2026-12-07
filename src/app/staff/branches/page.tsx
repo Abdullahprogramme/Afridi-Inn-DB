@@ -109,9 +109,7 @@ export default function BranchesManagementPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            Branch Management
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">Branch Management</h1>
           <p className="text-sm text-[#57534E] mt-1">
             Owner Portal · Manage branch codes, addresses, and phone numbers.
           </p>
@@ -124,7 +122,7 @@ export default function BranchesManagementPage() {
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
-          <p className="p-6 text-sm text-stone-500">Loading branches...</p>
+          <p className="p-6 text-sm text-[#57534E]">Loading branches...</p>
         ) : (
           <Table>
             <TableHeader>
@@ -151,9 +149,7 @@ export default function BranchesManagementPage() {
                       type="button"
                       onClick={() => handleToggle(b)}
                       className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        b.is_active
-                          ? 'bg-[#DCFCE7] text-[#15803D]'
-                          : 'bg-[#FEE2E2] text-[#B91C1C]'
+                        b.is_active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEE2E2] text-[#B91C1C]'
                       }`}
                     >
                       {b.is_active ? 'Active' : 'Inactive'}

@@ -129,7 +129,7 @@ export default function TablesManagementPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-stone-500">Loading floor tables...</p>
+        <p className="text-sm text-[#57534E]">Loading floor tables...</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {tables.map((t) => {
@@ -162,6 +162,7 @@ export default function TablesManagementPage() {
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Edit capacity for table ${t.table_no}`}
                     onClick={() => {
                       setEditingTable(t);
                       setEditCapacity(String(t.capacity));
@@ -229,11 +230,7 @@ export default function TablesManagementPage() {
             onChange={(e) => setEditCapacity(e.target.value)}
           />
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setEditingTable(null)}
-            >
+            <Button type="button" variant="secondary" onClick={() => setEditingTable(null)}>
               Cancel
             </Button>
             <Button type="submit" isLoading={saving}>

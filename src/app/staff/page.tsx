@@ -31,6 +31,7 @@ export default function StaffHomePage() {
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [role, setRole] = useState<EmployeeRole>('MANAGER');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -45,21 +46,25 @@ export default function StaffHomePage() {
       }
     }
 
-    apiClient
-      .getOrders()
-      .then((data) => setOrders(data))
-      .catch(() => setOrders([]))
-      .finally(() => setLoading(false));
+    const loadOrders = async () => {
+      try {
+        setOrders(await apiClient.getOrders());
+        setLoadError(null);
+      } catch (error) {
+        setLoadError(error instanceof Error ? error.message : 'Could not load recent orders.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void loadOrders();
   }, []);
 
   const activeCount = orders.filter(
     (o) => !['COMPLETED', 'CANCELLED'].includes(o.order_status)
   ).length;
   const completedOrders = orders.filter((o) => o.order_status === 'COMPLETED');
-  const revenueToday = completedOrders.reduce(
-    (sum, o) => sum + (o.totals?.grand_total ?? 0),
-    0
-  );
+  const revenueToday = completedOrders.reduce((sum, o) => sum + (o.totals?.grand_total ?? 0), 0);
 
   const statCards = [
     {
@@ -184,6 +189,14 @@ export default function StaffHomePage() {
           Overview of live floor activity, kitchen queues, and branch operations.
         </p>
       </div>
+      {loadError && (
+        <p
+          role="alert"
+          className="rounded-md border border-[#FECACA] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]"
+        >
+          Could not load recent orders: {loadError}
+        </p>
+      )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -196,9 +209,7 @@ export default function StaffHomePage() {
                   <p className="text-xs font-medium text-[#57534E] uppercase tracking-wider">
                     {stat.label}
                   </p>
-                  <p className="text-2xl font-bold text-[#1C1917] mt-1 font-mono">
-                    {stat.value}
-                  </p>
+                  <p className="text-2xl font-bold text-[#1C1917] mt-1 font-mono">{stat.value}</p>
                 </div>
                 <div className={`p-3 rounded-lg ${stat.bg} ${stat.color}`}>
                   <Icon className="w-5 h-5" />
@@ -229,11 +240,9 @@ export default function StaffHomePage() {
                     <p className="font-bold text-[#1C1917] text-sm group-hover:text-[#C2410C] transition-colors">
                       {s.title}
                     </p>
-                    <ArrowRight className="w-4 h-4 text-stone-300 group-hover:text-[#C2410C] transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-[#57534E] group-hover:text-[#C2410C] transition-colors" />
                   </div>
-                  <p className="text-xs text-[#57534E] mt-0.5 line-clamp-1">
-                    {s.description}
-                  </p>
+                  <p className="text-xs text-[#57534E] mt-0.5 line-clamp-1">{s.description}</p>
                 </div>
               </Link>
             );
@@ -286,7 +295,7 @@ export default function StaffHomePage() {
                         ? `Table ${order.table_no ?? order.table_id}`
                         : order.customer_name || 'Online Guest'}
                     </td>
-                    <td className="px-4 py-3 text-xs text-stone-500 font-mono">
+                    <td className="px-4 py-3 text-xs text-[#57534E] font-mono">
                       {formatOrderTime(order.created_at)}
                     </td>
                     <td className="px-4 py-3">
@@ -297,9 +306,9 @@ export default function StaffHomePage() {
                     </td>
                   </tr>
                 ))}
-                {!loading && orders.length === 0 && (
+                {!loading && !loadError && orders.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-xs text-stone-500">
+                    <td colSpan={6} className="px-4 py-6 text-center text-xs text-[#57534E]">
                       No orders found for this branch yet.
                     </td>
                   </tr>

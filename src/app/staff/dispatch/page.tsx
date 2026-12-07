@@ -15,13 +15,15 @@ export default function DispatchQueuePage() {
   const [orders, setOrders] = useState<DispatchQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchDispatch = useCallback(async () => {
     try {
       const data = await apiClient.getDispatchQueue();
       setOrders(data);
-    } catch {
-      // silent during polling
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load dispatch queue.');
     } finally {
       setLoading(false);
     }
@@ -65,9 +67,25 @@ export default function DispatchQueuePage() {
         </Button>
       </div>
 
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {loading
+          ? 'Loading dispatch queue.'
+          : loadError
+            ? ''
+            : `${orders.length} orders waiting for dispatch.`}
+      </p>
+      {loadError && (
+        <p
+          role="alert"
+          className="rounded-md border border-[#FECACA] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]"
+        >
+          Could not refresh the dispatch queue: {loadError}
+        </p>
+      )}
+
       {loading ? (
-        <p className="text-sm text-stone-500">Loading ready orders...</p>
-      ) : orders.length === 0 ? (
+        <p className="text-sm text-[#57534E]">Loading ready orders...</p>
+      ) : loadError && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyState
           icon={Truck}
           title="No orders waiting for dispatch"
@@ -115,12 +133,10 @@ export default function DispatchQueuePage() {
                 )}
 
                 {order.special_instructions && (
-                  <p className="text-xs text-[#57534E]">
-                    Note: {order.special_instructions}
-                  </p>
+                  <p className="text-xs text-[#57534E]">Note: {order.special_instructions}</p>
                 )}
 
-                <p className="text-xs text-stone-400 font-mono">
+                <p className="text-xs text-[#57534E] font-mono">
                   Ready since {formatOrderTime(order.updated_at)}
                 </p>
               </div>

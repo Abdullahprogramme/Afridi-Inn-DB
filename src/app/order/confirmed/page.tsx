@@ -30,9 +30,7 @@ function OrderConfirmedContent() {
         </div>
 
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            Order Confirmed!
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">Order Confirmed!</h1>
           <p className="mt-2 text-sm text-[#57534E]">
             Your order has been sent to the Afridi Inn branch cashier for confirmation.
           </p>
@@ -44,9 +42,7 @@ function OrderConfirmedContent() {
             <span className="text-xs font-semibold text-[#57534E] uppercase tracking-wider block">
               Bill Number
             </span>
-            <span className="text-lg font-mono font-bold text-[#1C1917]">
-              {billNumber}
-            </span>
+            <span className="text-lg font-mono font-bold text-[#1C1917]">{billNumber}</span>
           </div>
 
           <div>
@@ -61,11 +57,15 @@ function OrderConfirmedContent() {
                 onClick={handleCopy}
                 className="px-2.5 py-1.5 rounded bg-white border border-[#E7E0D6] text-xs font-semibold text-stone-700 hover:bg-stone-50 shrink-0 flex items-center gap-1"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-green-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
-            <p className="text-[11px] text-stone-500 mt-1">
+            <p className="text-[11px] text-[#57534E] mt-1">
               Save this token to track your order status live or submit feedback when delivered.
             </p>
           </div>
@@ -86,7 +86,7 @@ function OrderConfirmedContent() {
             </Button>
           </Link>
           <Link href="/menu">
-            <Button variant="ghost" size="sm" className="w-full text-stone-500">
+            <Button variant="ghost" size="sm" className="w-full text-[#57534E]">
               Return to Menu
             </Button>
           </Link>
@@ -98,7 +98,11 @@ function OrderConfirmedContent() {
 
 export default function OrderConfirmedPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-stone-500">Loading order confirmation...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-12 text-center text-[#57534E]">Loading order confirmation...</div>
+      }
+    >
       <OrderConfirmedContent />
     </Suspense>
   );

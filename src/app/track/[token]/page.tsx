@@ -12,20 +12,20 @@ import { apiClient } from '@/lib/api-client';
 import { formatMoney } from '@/lib/constants';
 import { formatOrderTime } from '@/lib/utils';
 
-export default function TrackLivePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default function TrackLivePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [payload, setPayload] = useState<PublicTrackingPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchTracking = useCallback(async () => {
     try {
       const data = await apiClient.getPublicTracking(token);
       setPayload(data);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load order tracking.');
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -40,8 +40,30 @@ export default function TrackLivePage({
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center text-stone-500">
-        Loading live order tracking...
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center text-[#57534E]">
+        <p aria-live="polite">Loading live order tracking...</p>
+      </div>
+    );
+  }
+
+  if (!payload && error) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <h1 className="text-xl font-bold text-stone-800">Unable to Load Order Tracking</h1>
+        <p role="alert" className="text-sm text-[#57534E]">
+          {error}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setIsRefreshing(true);
+            fetchTracking();
+          }}
+          isLoading={isRefreshing}
+        >
+          Try again
+        </Button>
       </div>
     );
   }
@@ -49,8 +71,8 @@ export default function TrackLivePage({
   if (!payload) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-stone-800">Order Not Found</h2>
-        <p className="text-sm text-stone-500">
+        <h1 className="text-xl font-bold text-stone-800">Order Not Found</h1>
+        <p className="text-sm text-[#57534E]">
           We could not find an active order matching token:{' '}
           <span className="font-mono">{token}</span>
         </p>
@@ -68,6 +90,14 @@ export default function TrackLivePage({
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+      {error && (
+        <p
+          role="status"
+          className="rounded-md border border-[#FECACA] bg-[#FEE2E2] p-3 text-sm text-[#991B1B]"
+        >
+          Tracking could not refresh: {error}
+        </p>
+      )}
       <Card className="p-6 border-[#E7E0D6]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E7E0D6]">
           <div>
@@ -75,9 +105,7 @@ export default function TrackLivePage({
               Live Order Status
             </span>
             <div className="flex items-center gap-3 mt-1">
-              <h1 className="text-xl font-bold font-mono text-[#1C1917]">
-                {tracking.bill_number}
-              </h1>
+              <h1 className="text-xl font-bold font-mono text-[#1C1917]">{tracking.bill_number}</h1>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-stone-100 font-semibold text-stone-700">
                 {tracking.order_channel}
               </span>
@@ -87,12 +115,14 @@ export default function TrackLivePage({
           <div className="flex items-center gap-3">
             <StatusBadge status={tracking.order_status} type="order" />
             <button
+              type="button"
+              aria-label="Refresh order status"
               onClick={() => {
                 setIsRefreshing(true);
                 fetchTracking();
               }}
-              title="Refresh status"
-              className="p-2 rounded-md hover:bg-stone-100 text-stone-500"
+              disabled={isRefreshing}
+              className="p-2 rounded-md hover:bg-stone-100 text-[#57534E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
@@ -106,7 +136,7 @@ export default function TrackLivePage({
           />
         </div>
 
-        <div className="mt-4 pt-4 border-t border-[#E7E0D6] flex justify-between text-xs text-stone-500">
+        <div className="mt-4 pt-4 border-t border-[#E7E0D6] flex justify-between text-xs text-[#57534E]">
           <span>Placed: {formatOrderTime(tracking.created_at)}</span>
           <span>Auto-refreshes every 10 seconds</span>
         </div>
@@ -121,12 +151,10 @@ export default function TrackLivePage({
               <div>
                 <p className="text-sm font-semibold text-[#1C1917]">
                   {item.quantity}x {item.item_name}{' '}
-                  <span className="text-xs font-normal text-stone-500">
-                    ({item.size_label})
-                  </span>
+                  <span className="text-xs font-normal text-[#57534E]">({item.size_label})</span>
                 </p>
                 {item.add_ons.map((ao, idx) => (
-                  <p key={idx} className="text-xs text-stone-500">
+                  <p key={idx} className="text-xs text-[#57534E]">
                     + {ao.quantity}x {ao.add_on_name} ({formatMoney(ao.unit_price_at_order)})
                   </p>
                 ))}

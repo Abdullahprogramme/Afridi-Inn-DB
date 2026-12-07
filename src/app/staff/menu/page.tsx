@@ -170,9 +170,7 @@ export default function MenuManagementPage() {
     }
   };
 
-  const visibleItems = selectedCatId
-    ? items.filter((i) => i.category_id === selectedCatId)
-    : items;
+  const visibleItems = selectedCatId ? items.filter((i) => i.category_id === selectedCatId) : items;
 
   return (
     <div className="space-y-6">
@@ -199,7 +197,7 @@ export default function MenuManagementPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-stone-500">Loading menu administration...</p>
+        <p className="text-sm text-[#57534E]">Loading menu administration...</p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
           {/* Categories List */}
@@ -210,24 +208,25 @@ export default function MenuManagementPage() {
             {categories.map((cat) => (
               <div
                 key={cat.category_id}
-                onClick={() => setSelectedCatId(cat.category_id)}
-                className={`p-2.5 rounded-md cursor-pointer flex items-center justify-between gap-2 transition-colors ${
+                className={`p-2.5 rounded-md flex items-center justify-between gap-2 transition-colors ${
                   selectedCatId === cat.category_id
                     ? 'bg-[#FFEDD5] text-[#9A3412] font-bold'
                     : 'hover:bg-[#FAF7F2] text-[#1C1917]'
                 }`}
               >
-                <span className="text-sm truncate">{cat.category_name}</span>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleToggleCategory(cat);
-                  }}
+                  onClick={() => setSelectedCatId(cat.category_id)}
+                  className="min-w-0 flex-1 text-left text-sm truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded"
+                >
+                  {cat.category_name}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCategory(cat)}
+                  aria-label={`${cat.is_active ? 'Deactivate' : 'Activate'} ${cat.category_name}`}
                   className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                    cat.is_active
-                      ? 'bg-[#DCFCE7] text-[#15803D]'
-                      : 'bg-[#FEE2E2] text-[#B91C1C]'
+                    cat.is_active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEE2E2] text-[#B91C1C]'
                   }`}
                 >
                   {cat.is_active ? 'Active' : 'Inactive'}
@@ -243,9 +242,7 @@ export default function MenuManagementPage() {
                 <BookOpen className="w-4 h-4 text-[#C2410C]" />
                 {categories.find((c) => c.category_id === selectedCatId)?.category_name || 'Items'}
               </h2>
-              <span className="text-xs text-[#78716C]">
-                {visibleItems.length} item(s)
-              </span>
+              <span className="text-xs text-[#78716C]">{visibleItems.length} item(s)</span>
             </div>
 
             <Table>
@@ -263,9 +260,7 @@ export default function MenuManagementPage() {
                   <TableRow key={item.menu_item_id}>
                     <TableCell>
                       <p className="font-bold text-sm text-[#1C1917]">{item.item_name}</p>
-                      <p className="text-xs text-[#78716C] truncate max-w-xs">
-                        {item.description}
-                      </p>
+                      <p className="text-xs text-[#78716C] truncate max-w-xs">{item.description}</p>
                     </TableCell>
                     <TableCell>
                       <Badge variant={item.requires_butcher ? 'warning' : 'default'}>
@@ -293,11 +288,7 @@ export default function MenuManagementPage() {
                       </button>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => openEditItemModal(item)}
-                      >
+                      <Button size="sm" variant="ghost" onClick={() => openEditItemModal(item)}>
                         <Edit2 className="w-4 h-4 mr-1" />
                         Edit
                       </Button>
@@ -311,11 +302,7 @@ export default function MenuManagementPage() {
       )}
 
       {/* Add Category Modal */}
-      <Dialog
-        open={catModalOpen}
-        onOpenChange={setCatModalOpen}
-        title="Add Menu Category"
-      >
+      <Dialog open={catModalOpen} onOpenChange={setCatModalOpen} title="Add Menu Category">
         <form onSubmit={handleCreateCategory} className="space-y-4">
           <Input
             label="Category Name *"

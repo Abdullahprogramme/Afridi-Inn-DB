@@ -1438,7 +1438,7 @@ List everything done here. After each task completion update this list.
     - C3: db/05b_tests_constraints.sql created (15 constraint & integrity tests; note: Tests 11 & 14 reference table_id=1 which is Occupied after db/04b_seed_orders.sql).
     - C4: Auth & DB infrastructure — src/lib/db/tx.ts, src/lib/db/errors.ts, src/lib/auth/session.ts, guards.ts, roles.ts, password.ts, src/middleware.ts, POST /api/auth/login (rate-limited) & logout.
     - C5: Platform queries, zod validators, and API routes — branch.ts, employee.ts, menu.ts, tables.ts, payments.ts, feedback.ts, reports.ts; routes for /api/menu/**, /api/tables, /api/orders/[id]/bill, /api/orders/[id]/pay, /api/feedback, /api/reports/sales, /api/employees, /api/branches; plus tests/unit/validators.test.ts (6 tests).
-    - Remaining for Person 3: export docs/postman/platform.json, Step 10 cross-check of Person 2's slice (C6/C7), and C8 (UI testing, EXPLAIN ANALYZE, report Section 5).
+    - Remaining for Person 3: C6 self-check, C7 full cross-check of Person 2's slice, and C8 (UI testing, EXPLAIN ANALYZE, report Section 5).
 
 11. Person 2 (Backend A — Fatima, commit 17fa287) completed B1-B4 + unit tests:
     - B1: docs/api-contract-orders.md created (global conventions; route details documented via code & docs/postman/orders.json).
@@ -1480,12 +1480,19 @@ List everything done here. After each task completion update this list.
       2. Butcher & chef line progression via sp_advance_line (AT_BUTCHER -> BUTCHER_DONE -> COOKING -> READY), queue visibility (v_butcher_queue, v_kitchen_queue), parent order status rollup to READY, and trg_block_edit_after_bill enforcement once COMPLETED.
       3. Online order placement with public tracking_token, cashier confirmation via sp_confirm_online_order, authorized MANAGER/GRO cancellation via sp_cancel_order, and public tracking reflection via v_order_tracking.
   - Current status: All 5 Vitest test files (22 unit tests + 3 live PostgreSQL integration tests = 25/25 passing) are green and synced across Huzaifa and main branches.
-  - Remaining for Person 3: export docs/postman/platform.json, complete C6 self-check & remaining C7 route-level checks (dispatch, branch isolation, role guards), and C8 (UI screen verification, EXPLAIN ANALYZE on sales report, and Report Section 5).
+  - docs/postman/platform.json is present. Remaining for Person 3: complete C6 self-check & remaining C7 route-level checks (dispatch, branch isolation, role guards), and C8 (UI screen verification, EXPLAIN ANALYZE on sales report, and Report Section 5).
 
-================================================================================
 
 16. Person 2 (Backend A - Fatima, Dec 2026) completed B5, B6, and B7 verification & testing:
   - Completed B5 self-check across orders, queues, and tracking routes and B6 cross-check of Person 3's slice (auth, menus, tables, billing, payments, feedback, reports, employees, branches).
   - Added tests/unit/orders.transitions.test.ts and passed all 28 unit/integration tests across 6 Vitest test files.
   - Verified live PostgreSQL integration with NEXT_PUBLIC_USE_MOCKS=false across /order, /order/confirmed, /track/[token], /staff/orders, /staff/orders/new, /staff/orders/[id], /staff/butcher, /staff/kitchen, /staff/dispatch, and /staff/billing/[id], plus cancellation reason display on /track/[token].
   - Recorded UI bug/UX observations for Abdullah and prepared Report Section 5 documentation and pgAdmin query screenshots.
+
+17. Person 1 follow-up — accessibility and API integration:
+  - Added accessible modal keyboard/focus behavior, linked form errors, keyboard-operable ratings and menu controls, clearer API error states, and queue announcements.
+  - Updated the public home and menu pages to load menu/categories through apiClient; they continue to honor NEXT_PUBLIC_USE_MOCKS. The demo tracking token is shown only in mock mode.
+  - The public footer still uses seeded branch contact details because the existing GET /api/branches route requires OWNER access; no public branch-read route is defined.
+  - Validation passed: TypeScript, 30 Vitest tests, 15 Playwright tests, and production build. Targeted ESLint reported only existing unused-import warnings in the tracking page.
+  - Evidence check: docs/postman/platform.json and tests/unit/validators.test.ts exist, but the available C7 integration test covers orders only. No backend-v1 tag or documented C6/C7 sign-off was found, and no C8 screenshots/EXPLAIN/report artifact was present; the Postman collection was not run because it contains mutating requests.
+  - F13/F14 remain blocked: Person 3's C6, remaining C7 route checks, and C8 are still listed as outstanding above, so Step 10 sign-off is not established. The required joint live end-to-end run/screenshots and report Sections 6-7/ZIP have not been completed.

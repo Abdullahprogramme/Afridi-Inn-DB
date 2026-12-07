@@ -21,11 +21,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { SimulatedPaymentBadge } from '@/components/shared/SimulatedPaymentBadge';
 import { toast } from 'sonner';
 
-export default function BillingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function BillingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const orderId = Number(id);
 
@@ -78,7 +74,7 @@ export default function BillingDetailPage({
   };
 
   if (loading) {
-    return <div className="p-8 text-sm text-stone-500">Loading billing details...</div>;
+    return <div className="p-8 text-sm text-[#57534E]">Loading billing details...</div>;
   }
 
   if (!order) {
@@ -114,11 +110,7 @@ export default function BillingDetailPage({
           </h1>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => window.print()}
-        >
+        <Button variant="secondary" size="sm" onClick={() => window.print()}>
           <Printer className="w-4 h-4 mr-1.5" />
           Print Bill
         </Button>
@@ -137,10 +129,8 @@ export default function BillingDetailPage({
             </div>
             <div className="sm:text-right space-y-1">
               <p className="text-xs uppercase font-bold text-[#57534E]">Bill Number</p>
-              <p className="font-mono font-extrabold text-lg text-[#1C1917]">
-                {order.bill_number}
-              </p>
-              <p className="text-xs text-stone-500">
+              <p className="font-mono font-extrabold text-lg text-[#1C1917]">{order.bill_number}</p>
+              <p className="text-xs text-[#57534E]">
                 Date: {order.order_date} · {formatOrderTime(order.created_at)}
               </p>
               <div className="pt-1">
@@ -154,9 +144,7 @@ export default function BillingDetailPage({
               <strong>Channel:</strong> {order.order_channel}
             </span>
             <span>
-              <strong>
-                {order.order_channel === 'DINE_IN' ? 'Table No:' : 'Customer:'}
-              </strong>{' '}
+              <strong>{order.order_channel === 'DINE_IN' ? 'Table No:' : 'Customer:'}</strong>{' '}
               {order.order_channel === 'DINE_IN'
                 ? `Table ${order.table_no ?? order.table_id}`
                 : `${order.customer_name || 'Online Guest'} (${order.customer_phone || ''})`}
@@ -182,12 +170,12 @@ export default function BillingDetailPage({
                       <td className="py-3">
                         <p className="font-semibold text-[#1C1917]">
                           {item.item_name}{' '}
-                          <span className="text-xs font-normal text-stone-500">
+                          <span className="text-xs font-normal text-[#57534E]">
                             ({item.size_label})
                           </span>
                         </p>
                         {(item.add_ons ?? []).map((ao) => (
-                          <p key={ao.add_on_id} className="text-xs text-stone-500">
+                          <p key={ao.add_on_id} className="text-xs text-[#57534E]">
                             + {ao.quantity}x {ao.add_on_name} @{' '}
                             {formatMoney(ao.unit_price_at_order)}
                           </p>
@@ -246,7 +234,7 @@ export default function BillingDetailPage({
             </div>
           </div>
 
-          <p className="receipt-footer text-center text-xs text-stone-400 pt-4 border-t border-dashed border-[#E7E0D6]">
+          <p className="receipt-footer text-center text-xs text-[#57534E] pt-4 border-t border-dashed border-[#E7E0D6]">
             Thank you for dining at Afridi Inn · Prices include all applicable charges.
           </p>
         </Card>
@@ -297,10 +285,10 @@ export default function BillingDetailPage({
                 </div>
               )}
 
-              <div className="space-y-3">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#57534E]">
+              <fieldset className="space-y-3">
+                <legend className="block text-xs font-bold uppercase tracking-wider text-[#57534E]">
                   Payment Method (Simulated)
-                </label>
+                </legend>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
@@ -314,6 +302,7 @@ export default function BillingDetailPage({
                       <button
                         key={m.key}
                         type="button"
+                        aria-pressed={method === m.key}
                         onClick={() => setMethod(m.key)}
                         className={`p-3 rounded-md border flex flex-col items-center gap-1 text-xs font-semibold transition-colors ${
                           method === m.key
@@ -327,12 +316,10 @@ export default function BillingDetailPage({
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               <div className="p-3 rounded-md bg-[#F3EEE6] flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#57534E]">
-                  Amount Due (Read-Only)
-                </span>
+                <span className="text-xs font-semibold text-[#57534E]">Amount Due (Read-Only)</span>
                 <span className="font-mono font-extrabold text-base text-[#1C1917]">
                   {formatMoney(grandTotal)}
                 </span>
@@ -350,7 +337,7 @@ export default function BillingDetailPage({
               </Button>
 
               {!canPay && !isPaid && (
-                <p className="text-xs text-stone-500 text-center">
+                <p className="text-xs text-[#57534E] text-center">
                   Order must be DISPATCHED or BILLED before recording payment.
                 </p>
               )}

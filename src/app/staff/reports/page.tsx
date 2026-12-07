@@ -44,7 +44,7 @@ const RevenueChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-80 flex items-center justify-center text-sm text-stone-400">
+      <div className="h-80 flex items-center justify-center text-sm text-[#57534E]">
         Loading revenue chart...
       </div>
     ),
@@ -109,8 +109,7 @@ export default function ReportsPage() {
     () => orders.filter((o) => o.order_status === 'CANCELLED'),
     [orders]
   );
-  const avgOrderValue =
-    completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+  const avgOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
 
   const dailySeries = useMemo(() => {
     const map = new Map<string, { date: string; revenue: number; itemsSold: number }>();
@@ -243,9 +242,7 @@ export default function ReportsPage() {
 
         <Card className="p-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-[#57534E] uppercase">
-              Revenue (Simulated)
-            </p>
+            <p className="text-xs font-semibold text-[#57534E] uppercase">Revenue (Simulated)</p>
             <p className="text-2xl font-bold font-mono text-[#15803D] mt-1">
               {formatMoney(totalRevenue)}
             </p>
@@ -277,7 +274,7 @@ export default function ReportsPage() {
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
       {loading ? (
-        <p className="text-sm text-stone-500">Loading analytics...</p>
+        <p className="text-sm text-[#57534E]">Loading analytics...</p>
       ) : activeTab === 'ITEMS' ? (
         <Card className="p-0 overflow-hidden">
           <Table>
@@ -313,7 +310,7 @@ export default function ReportsPage() {
               ))}
               {salesRows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-xs text-stone-400 py-8">
+                  <TableCell colSpan={6} className="text-center text-xs text-[#57534E] py-8">
                     No completed sales match the current filters.
                   </TableCell>
                 </TableRow>
@@ -356,7 +353,7 @@ export default function ReportsPage() {
                   <TableCell>
                     <StatusBadge status={ord.order_status} type="order" />
                   </TableCell>
-                  <TableCell className="font-mono text-xs text-stone-500">
+                  <TableCell className="font-mono text-xs text-[#57534E]">
                     {formatOrderTime(ord.created_at)}
                   </TableCell>
                   <TableCell className="text-right font-mono font-bold">
@@ -399,9 +396,9 @@ export default function ReportsPage() {
                   </div>
                 </div>
                 <p className="text-sm text-[#1C1917]">
-                  {fb.comments || <em className="text-stone-400">No comment left</em>}
+                  {fb.comments || <em className="text-[#57534E]">No comment left</em>}
                 </p>
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-[#57534E]">
                   {fb.customer_name || 'Guest'} · {formatOrderTime(fb.submitted_at)}
                 </p>
               </Card>

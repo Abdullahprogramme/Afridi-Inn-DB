@@ -2,14 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ClipboardList,
-  PlusCircle,
-  CheckCircle2,
-  Eye,
-  Receipt,
-  RefreshCw,
-} from 'lucide-react';
+import { ClipboardList, PlusCircle, CheckCircle2, Eye, Receipt, RefreshCw } from 'lucide-react';
 import { CustomerOrder } from '@/types';
 import { apiClient } from '@/lib/api-client';
 import { formatMoney } from '@/lib/constants';
@@ -92,9 +85,7 @@ export default function StaffOrdersPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            Orders Management
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">Orders Management</h1>
           <p className="text-sm text-[#57534E] mt-1">
             Monitor active dine-in tables, confirm incoming online orders, and manage bills.
           </p>
@@ -180,7 +171,7 @@ export default function StaffOrdersPage() {
                     <TableCell>
                       <StatusBadge status={order.order_status} type="order" />
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-stone-500">
+                    <TableCell className="font-mono text-xs text-[#57534E]">
                       {formatOrderTime(order.created_at)}
                     </TableCell>
                     <TableCell className="text-right font-mono font-bold text-xs">
@@ -240,7 +231,7 @@ export default function StaffOrdersPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E7E0D6]">
-                  <span className="font-mono text-stone-500">
+                  <span className="font-mono text-[#57534E]">
                     {formatOrderTime(order.created_at)}
                   </span>
                   <span className="font-mono font-bold text-sm text-[#1C1917]">

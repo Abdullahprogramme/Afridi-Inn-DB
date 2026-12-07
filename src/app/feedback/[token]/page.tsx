@@ -1,6 +1,6 @@
 'use client';
 
-import React, { use, useState } from 'react';
+import React, { use, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -8,16 +8,35 @@ import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 
-export default function CustomerFeedbackPage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default function CustomerFeedbackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [rating, setRating] = useState<number>(5);
   const [comments, setComments] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const ratingRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleRatingKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentRating: number
+  ) => {
+    let nextRating: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      nextRating = (currentRating % 5) + 1;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      nextRating = ((currentRating + 3) % 5) + 1;
+    } else if (event.key === 'Home') {
+      nextRating = 1;
+    } else if (event.key === 'End') {
+      nextRating = 5;
+    }
+
+    if (nextRating !== null) {
+      event.preventDefault();
+      setRating(nextRating);
+      ratingRefs.current[nextRating - 1]?.focus();
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,35 +81,43 @@ export default function CustomerFeedbackPage({
     <div className="max-w-md mx-auto px-4 py-16">
       <Card className="p-6 space-y-6">
         <CardHeader className="text-center pb-2">
-          <h1 className="text-xl font-extrabold text-[#1C1917]">
-            Rate Your Dining Experience
-          </h1>
-          <p className="text-xs text-stone-500 font-mono mt-1">
+          <h1 className="text-xl font-extrabold text-[#1C1917]">Rate Your Dining Experience</h1>
+          <p className="text-xs text-[#57534E] font-mono mt-1">
             Order Ref: {token.substring(0, 16)}...
           </p>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="text-center">
-            <label className="block text-xs font-semibold text-stone-700 mb-2">
+            <p
+              id="feedback-rating-label"
+              className="block text-xs font-semibold text-stone-700 mb-2"
+            >
               Overall Rating
-            </label>
-            <div className="flex justify-center gap-2" role="radiogroup" aria-label="Star rating">
+            </p>
+            <div
+              className="flex justify-center gap-2"
+              role="radiogroup"
+              aria-labelledby="feedback-rating-label"
+            >
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
+                  ref={(element) => {
+                    ratingRefs.current[star - 1] = element;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={rating === star}
                   aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                  tabIndex={rating === star ? 0 : -1}
                   onClick={() => setRating(star)}
-                  className="p-1 text-stone-300 hover:text-amber-500 focus:outline-none focus:ring-2 focus:ring-[#C2410C] rounded transition-colors"
+                  onKeyDown={(event) => handleRatingKeyDown(event, star)}
+                  className="p-1 text-[#78716C] hover:text-[#A16207] focus:outline-none focus:ring-2 focus:ring-[#C2410C] rounded transition-colors"
                 >
                   <Star
                     className={`w-8 h-8 ${
-                      star <= rating
-                        ? 'text-[#A16207] fill-[#A16207]'
-                        : 'text-stone-300'
+                      star <= rating ? 'text-[#A16207] fill-[#A16207]' : 'text-[#78716C]'
                     }`}
                   />
                 </button>
@@ -106,10 +133,14 @@ export default function CustomerFeedbackPage({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
+            <label
+              htmlFor="feedback-comments"
+              className="block text-xs font-semibold text-stone-700 mb-1"
+            >
               Comments &amp; Suggestions (Optional, max 500 chars)
             </label>
             <textarea
+              id="feedback-comments"
               maxLength={500}
               rows={4}
               value={comments}
@@ -117,7 +148,7 @@ export default function CustomerFeedbackPage({
               placeholder="Tell us about the meat quality, taste, or service speed..."
               className="w-full rounded-md border border-[#D6CEC2] p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
             />
-            <span className="text-[11px] text-stone-400 block text-right">
+            <span className="text-[11px] text-[#57534E] block text-right">
               {comments.length} / 500
             </span>
           </div>

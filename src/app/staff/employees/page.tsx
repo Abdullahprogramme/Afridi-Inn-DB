@@ -42,10 +42,7 @@ export default function EmployeesManagementPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [emps, brs] = await Promise.all([
-        apiClient.getEmployees(),
-        apiClient.getBranches(),
-      ]);
+      const [emps, brs] = await Promise.all([apiClient.getEmployees(), apiClient.getBranches()]);
       setEmployees(emps);
       setBranches(brs);
     } catch (err) {
@@ -146,7 +143,8 @@ export default function EmployeesManagementPage() {
             Employee Management
           </h1>
           <p className="text-sm text-[#57534E] mt-1">
-            Owner Portal · Staff accounts are deactivated instead of deleted to preserve order history.
+            Owner Portal · Staff accounts are deactivated instead of deleted to preserve order
+            history.
           </p>
         </div>
         <Button size="sm" onClick={openNew}>
@@ -157,7 +155,7 @@ export default function EmployeesManagementPage() {
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
-          <p className="p-6 text-sm text-stone-500">Loading employees...</p>
+          <p className="p-6 text-sm text-[#57534E]">Loading employees...</p>
         ) : (
           <Table>
             <TableHeader>
@@ -178,7 +176,7 @@ export default function EmployeesManagementPage() {
                   <TableRow key={emp.employee_id}>
                     <TableCell>
                       <p className="font-bold text-sm">{emp.full_name}</p>
-                      <p className="text-xs font-mono text-stone-500">{emp.nic}</p>
+                      <p className="text-xs font-mono text-[#57534E]">{emp.nic}</p>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{emp.username}</TableCell>
                     <TableCell>
@@ -278,7 +276,9 @@ export default function EmployeesManagementPage() {
             />
           )}
           <Input
-            label={editing ? 'New Password (leave blank to keep)' : 'Initial Password (min 8 chars) *'}
+            label={
+              editing ? 'New Password (leave blank to keep)' : 'Initial Password (min 8 chars) *'
+            }
             type="password"
             required={!editing}
             minLength={8}

@@ -1,15 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
 export interface DailyRevenuePoint {
   date: string;
@@ -20,7 +12,7 @@ export interface DailyRevenuePoint {
 export function RevenueChart({ data }: { data: DailyRevenuePoint[] }) {
   if (data.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-sm text-stone-400">
+      <div className="h-64 flex items-center justify-center text-sm text-[#57534E]">
         No daily revenue data for the selected filters.
       </div>
     );
@@ -41,7 +33,12 @@ export function RevenueChart({ data }: { data: DailyRevenuePoint[] }) {
               borderRadius: '8px',
             }}
           />
-          <Bar dataKey="revenue" name="Simulated Revenue (PKR)" fill="#C2410C" radius={[4, 4, 0, 0]} />
+          <Bar
+            dataKey="revenue"
+            name="Simulated Revenue (PKR)"
+            fill="#C2410C"
+            radius={[4, 4, 0, 0]}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -73,24 +73,31 @@ export function CancelOrderDialog({
           <div>
             <p className="font-bold">Irreversible Action</p>
             <p className="mt-0.5">
-              Cancelling this order will mark all active kitchen/butcher lines as CANCELLED and
-              free any occupied dine-in table. Both the app and database trigger verify that the
-              approver is a MANAGER or GRO.
+              Cancelling this order will mark all active kitchen/butcher lines as CANCELLED and free
+              any occupied dine-in table. Both the app and database trigger verify that the approver
+              is a MANAGER or GRO.
             </p>
           </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-md bg-[#FEE2E2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+          <div
+            role="alert"
+            className="p-3 rounded-md bg-[#FEE2E2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]"
+          >
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-semibold text-[#1C1917] mb-1">
+          <label
+            htmlFor="cancellation-reason"
+            className="block text-sm font-semibold text-[#1C1917] mb-1"
+          >
             Cancellation Reason *
           </label>
           <textarea
+            id="cancellation-reason"
             required
             rows={2}
             minLength={5}
@@ -125,11 +132,7 @@ export function CancelOrderDialog({
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             Keep Order
           </Button>
           <Button type="submit" variant="destructive" isLoading={isSubmitting}>

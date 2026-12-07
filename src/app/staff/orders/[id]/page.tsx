@@ -27,11 +27,7 @@ import {
 } from '@/components/menu/ItemCustomizationDialog';
 import { toast } from 'sonner';
 
-export default function OrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const orderId = Number(id);
 
@@ -66,8 +62,7 @@ export default function OrderDetailPage({
 
   const canModifyItems =
     order && !['BILLED', 'COMPLETED', 'CANCELLED'].includes(order.order_status);
-  const canCancel =
-    order && !['COMPLETED', 'CANCELLED'].includes(order.order_status);
+  const canCancel = order && !['COMPLETED', 'CANCELLED'].includes(order.order_status);
 
   const handleQtyChange = async (lineId: number, newQty: number) => {
     if (newQty < 1 || !order) return;
@@ -153,7 +148,7 @@ export default function OrderDetailPage({
   };
 
   if (loading) {
-    return <div className="p-8 text-sm text-stone-500">Loading order details...</div>;
+    return <div className="p-8 text-sm text-[#57534E]">Loading order details...</div>;
   }
 
   if (!order) {
@@ -191,7 +186,7 @@ export default function OrderDetailPage({
                 : 'ONLINE'}
             </span>
           </div>
-          <p className="text-xs text-stone-500 mt-1">
+          <p className="text-xs text-[#57534E] mt-1">
             Placed at {formatOrderTime(order.created_at)}
             {order.special_instructions && ` · Notes: "${order.special_instructions}"`}
           </p>
@@ -213,11 +208,7 @@ export default function OrderDetailPage({
             </Link>
           )}
           {canCancel && (
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={() => setCancelOpen(true)}
-            >
+            <Button size="sm" variant="destructive" onClick={() => setCancelOpen(true)}>
               <XCircle className="w-4 h-4 mr-1.5" />
               Cancel Order
             </Button>
@@ -265,17 +256,15 @@ export default function OrderDetailPage({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-[#1C1917]">
-                      {item.item_name}
-                    </span>
+                    <span className="font-bold text-sm text-[#1C1917]">{item.item_name}</span>
                     <span className="text-xs text-[#57534E]">({item.size_label})</span>
                     <StatusBadge status={item.line_status} type="line" />
                   </div>
                   {item.item_notes && (
-                    <p className="text-xs text-stone-500">Note: {item.item_notes}</p>
+                    <p className="text-xs text-[#57534E]">Note: {item.item_notes}</p>
                   )}
                   {(item.add_ons ?? []).map((ao) => (
-                    <p key={ao.add_on_id} className="text-xs text-stone-500">
+                    <p key={ao.add_on_id} className="text-xs text-[#57534E]">
                       + {ao.quantity}x {ao.add_on_name} ({formatMoney(ao.unit_price_at_order)})
                     </p>
                   ))}
@@ -287,8 +276,9 @@ export default function OrderDetailPage({
                       <button
                         type="button"
                         disabled={isMutating || item.quantity <= 1}
+                        aria-label={`Decrease ${item.item_name} quantity`}
                         onClick={() => handleQtyChange(item.order_item_id, item.quantity - 1)}
-                        className="w-7 h-7 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200 disabled:opacity-40"
+                        className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] disabled:opacity-40"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -298,25 +288,25 @@ export default function OrderDetailPage({
                       <button
                         type="button"
                         disabled={isMutating}
+                        aria-label={`Increase ${item.item_name} quantity`}
                         onClick={() => handleQtyChange(item.order_item_id, item.quantity + 1)}
-                        className="w-7 h-7 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200"
+                        className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         disabled={isMutating}
+                        aria-label={`Remove ${item.item_name} from order`}
                         onClick={() => handleRemoveLine(item.order_item_id)}
-                        className="p-1.5 text-stone-400 hover:text-[#B91C1C]"
+                        className="min-w-9 min-h-9 flex items-center justify-center text-[#57534E] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                         title="Remove line item"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
-                    <span className="font-mono text-xs text-stone-600">
-                      Qty: {item.quantity}
-                    </span>
+                    <span className="font-mono text-xs text-stone-600">Qty: {item.quantity}</span>
                   )}
 
                   <span className="font-mono font-bold text-sm text-[#1C1917] min-w-[85px] text-right">
@@ -392,7 +382,7 @@ export default function OrderDetailPage({
       />
 
       <ItemCustomizationDialog
-        item={addItemModalOpen ? menuItems[0] ?? null : null}
+        item={addItemModalOpen ? (menuItems[0] ?? null) : null}
         allMenuRows={menuItems}
         addOns={addOns}
         onClose={() => setAddItemModalOpen(false)}

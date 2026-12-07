@@ -6,6 +6,7 @@ import { Search, MapPin, Clock } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { USE_MOCKS } from '@/lib/api-client';
 
 export default function TrackSearchPage() {
   const router = useRouter();
@@ -34,6 +35,8 @@ export default function TrackSearchPage() {
 
         <form onSubmit={handleSearch} className="space-y-4">
           <Input
+            id="tracking-token"
+            label="Tracking code"
             placeholder="Paste your tracking token here..."
             value={token}
             onChange={(e) => setToken(e.target.value)}
@@ -45,12 +48,14 @@ export default function TrackSearchPage() {
           </Button>
         </form>
 
-        <div className="bg-[#FAF7F2] p-4 rounded-md border border-[#E7E0D6] text-xs text-stone-600 space-y-1">
-          <p className="font-semibold text-stone-800">Demo Tokens to Test:</p>
-          <p className="font-mono text-[#C2410C] break-all">
-            a1b2c3d4e5f6789012345678abcdef12
-          </p>
-        </div>
+        {USE_MOCKS && (
+          <div className="bg-[#FAF7F2] p-4 rounded-md border border-[#E7E0D6] text-xs text-stone-600 space-y-1">
+            <p className="font-semibold text-stone-800">Demo Tokens to Test:</p>
+            <p className="font-mono text-[#C2410C] break-all">
+              a1b2c3d4e5f6789012345678abcdef12
+            </p>
+          </div>
+        )}
       </Card>
     </div>
   );

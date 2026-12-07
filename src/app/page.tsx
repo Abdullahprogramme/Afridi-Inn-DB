@@ -1,14 +1,51 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Flame, Sparkles, Clock, Award } from 'lucide-react';
-import { mockMenuItems, mockCategories } from '@/lib/mocks';
+import { FullMenuItem, MenuCategory } from '@/types';
+import { apiClient } from '@/lib/api-client';
 import { formatMoney } from '@/lib/constants';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 
 export default function HomePage() {
-  // Get unique items for preview
+  const [menuItems, setMenuItems] = useState<FullMenuItem[]>([]);
+  const [categories, setCategories] = useState<MenuCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMenu = async () => {
+      try {
+        const [menu, menuCategories] = await Promise.all([
+          apiClient.getMenu(),
+          apiClient.getCategories(),
+        ]);
+        if (!cancelled) {
+          setMenuItems(menu);
+          setCategories(menuCategories.filter((category) => category.is_active));
+          setLoadError(null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load the menu.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadMenu();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const featuredItems = Array.from(
-    new Map(mockMenuItems.map((item) => [item.menu_item_id, item])).values()
+    new Map(menuItems.map((item) => [item.menu_item_id, item])).values()
   ).slice(0, 6);
 
   return (
@@ -26,8 +63,8 @@ export default function HomePage() {
           </h1>
 
           <p className="text-lg sm:text-xl text-[#57534E] max-w-2xl mx-auto">
-            Traditional slow-cooked Shinwari Karahi, sizzling mutton seekh kababs, and
-            tandoori breads prepared fresh to order with pure ingredients.
+            Traditional slow-cooked Shinwari Karahi, sizzling mutton seekh kababs, and tandoori
+            breads prepared fresh to order with pure ingredients.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -84,7 +121,7 @@ export default function HomePage() {
           <span className="px-4 py-1.5 rounded-full bg-[#FFEDD5] text-[#9A3412] text-xs font-bold whitespace-nowrap">
             All Items
           </span>
-          {mockCategories.map((cat) => (
+          {categories.map((cat) => (
             <Link
               key={cat.category_id}
               href={`/menu?category=${cat.category_id}`}
@@ -98,12 +135,13 @@ export default function HomePage() {
         {/* Item Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredItems.map((item) => (
-            <Card key={item.menu_item_id} className="flex flex-col justify-between hover:shadow-md transition-shadow">
+            <Card
+              key={item.menu_item_id}
+              className="flex flex-col justify-between hover:shadow-md transition-shadow"
+            >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-bold text-lg text-[#1C1917]">
-                    {item.item_name}
-                  </h3>
+                  <h3 className="font-bold text-lg text-[#1C1917]">{item.item_name}</h3>
                   <span className="font-mono font-bold text-[#C2410C] text-base shrink-0">
                     from {formatMoney(item.price)}
                   </span>
@@ -114,9 +152,7 @@ export default function HomePage() {
               </div>
 
               <div className="pt-4 mt-4 border-t border-[#E7E0D6] flex items-center justify-between">
-                <span className="text-xs text-stone-500 font-medium">
-                  {item.category_name}
-                </span>
+                <span className="text-xs text-[#57534E] font-medium">{item.category_name}</span>
                 <Link href="/order">
                   <Button size="sm">Order Now</Button>
                 </Link>
@@ -124,6 +160,15 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
+        {loading && <p role="status" className="text-sm text-[#57534E]">Loading featured dishes...</p>}
+        {loadError && (
+          <p role="alert" className="text-sm text-[#991B1B]">
+            Could not load featured dishes: {loadError}
+          </p>
+        )}
+        {!loading && !loadError && featuredItems.length === 0 && (
+          <p className="text-sm text-[#57534E]">No featured dishes are currently available.</p>
+        )}
       </section>
     </div>
   );

@@ -100,9 +100,7 @@ export default function AddOnsManagementPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            Add-Ons Management
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1C1917]">Add-Ons Management</h1>
           <p className="text-sm text-[#57534E] mt-1">
             Owner Portal · Manage sides, dips, raita, and extra modifiers.
           </p>
@@ -115,7 +113,7 @@ export default function AddOnsManagementPage() {
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
-          <p className="p-6 text-sm text-stone-500">Loading add-ons...</p>
+          <p className="p-6 text-sm text-[#57534E]">Loading add-ons...</p>
         ) : (
           <Table>
             <TableHeader>

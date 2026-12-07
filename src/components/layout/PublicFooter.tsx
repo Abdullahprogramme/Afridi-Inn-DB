@@ -21,8 +21,8 @@ export function PublicFooter() {
           <div>
             <h3 className="text-white font-bold text-lg mb-2">Afridi Inn</h3>
             <p className="text-sm leading-relaxed text-stone-400">
-              Traditional Shinwari, Karahi, and Charcoal BBQ cooked fresh to order.
-              Experience authentic taste crafted with time-honoured heritage.
+              Traditional Shinwari, Karahi, and Charcoal BBQ cooked fresh to order. Experience
+              authentic taste crafted with time-honoured heritage.
             </p>
           </div>
 
@@ -47,7 +47,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-stone-800 text-xs flex flex-col sm:flex-row items-center justify-between text-stone-500 gap-2">
+        <div className="pt-6 border-t border-stone-800 text-xs flex flex-col sm:flex-row items-center justify-between text-stone-400 gap-2">
           <p>© {new Date().getFullYear()} Afridi Inn. All rights reserved.</p>
           <p>CS 341 Database Systems Project — IBA Karachi</p>
         </div>

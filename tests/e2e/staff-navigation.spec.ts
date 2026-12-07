@@ -100,10 +100,11 @@ test('online order completes through butcher, kitchen, dispatch, and payment', a
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/order');
-  await page.getByText('Shinwari Mutton Karahi').first().click();
+  await page.getByRole('button', { name: 'Choose & Customize' }).first().click();
   await page.getByLabel(/Extra Desi Ghee/).check();
-  await page.getByRole('button', { name: '+' }).click();
+  await page.getByRole('button', { name: 'Increase quantity' }).click();
   await page.getByRole('button', { name: 'Add to Cart' }).click();
+  await expect(page.getByText('1 item', { exact: true })).toBeVisible();
   await page.getByLabel('Your Full Name *').fill('Lifecycle Test Guest');
   await page.getByLabel('Phone Number (WhatsApp) *').fill('03001234567');
   await page.getByRole('button', { name: /Place Order/ }).click();
@@ -195,7 +196,7 @@ test('dine-in order completes through butcher, kitchen, dispatch, and payment', 
   await signInAsManager(page);
   await page.goto('/staff/orders/new');
   await page.getByRole('button', { name: /T-4.*Available/ }).click();
-  await page.getByText('Shinwari Mutton Karahi').first().click();
+  await page.getByRole('button', { name: 'Add Dish' }).first().click();
   await page.getByRole('button', { name: 'Add to Cart' }).click();
   await page.getByRole('button', { name: 'Send to Kitchen' }).click();
 
@@ -238,7 +239,7 @@ test('new dine-in order stays within the viewport at common widths', async ({ pa
   await page.goto('/staff/orders/new');
   await expect(page.getByRole('heading', { name: 'New Dine-In Order' })).toBeVisible();
 
-  for (const width of [320, 768, 1024, 1280]) {
+  for (const width of [320, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const overflow = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,

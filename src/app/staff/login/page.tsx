@@ -87,7 +87,7 @@ export default function StaffLoginPage() {
               <Utensils className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-extrabold text-[#1C1917]">Staff Portal</h1>
-            <CardDescription className="text-stone-500">
+            <CardDescription className="text-[#57534E]">
               Sign in with your employee credentials to manage orders and kitchen operations.
             </CardDescription>
           </CardHeader>
@@ -210,7 +210,7 @@ function StaffAccountCard({
             </div>
           </dl>
           {!USE_MOCKS && (
-            <p className="pt-1 text-[10px] text-stone-500">
+            <p className="pt-1 text-[10px] text-[#57534E]">
               Development-only test accounts. Do not use in production.
             </p>
           )}

@@ -139,8 +139,7 @@ export default function OnlineOrderPage() {
             {displayedItems.map((item) => (
               <Card
                 key={`${item.menu_item_id}-${item.size_id}`}
-                className="p-4 flex flex-col justify-between hover:border-[#C2410C] transition-colors cursor-pointer"
-                onClick={() => setModalItem(item)}
+                className="p-4 flex flex-col justify-between hover:border-[#C2410C] transition-colors"
               >
                 <div className="space-y-1">
                   <div className="flex items-start justify-between gap-2">
@@ -149,16 +148,19 @@ export default function OnlineOrderPage() {
                       {formatMoney(item.price)}
                     </span>
                   </div>
-                  <p className="text-xs text-[#57534E] line-clamp-2">
-                    {item.item_description}
-                  </p>
-                  <p className="text-[11px] font-medium text-stone-500 pt-1">
+                  <p className="text-xs text-[#57534E] line-clamp-2">{item.item_description}</p>
+                  <p className="text-[11px] font-medium text-[#57534E] pt-1">
                     Size: {item.size_label}
                   </p>
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-[#E7E0D6] flex justify-end">
-                  <Button size="sm" variant="secondary" className="h-8 text-xs">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 text-xs"
+                    onClick={() => setModalItem(item)}
+                  >
                     Choose &amp; Customize
                   </Button>
                 </div>
@@ -181,7 +183,7 @@ export default function OnlineOrderPage() {
             </div>
 
             {cartItems.length === 0 ? (
-              <div className="py-8 text-center text-stone-400 text-sm">
+              <div className="py-8 text-center text-[#57534E] text-sm">
                 Your cart is empty. Click on any dish to add it.
               </div>
             ) : (
@@ -197,7 +199,7 @@ export default function OnlineOrderPage() {
                           {cItem.size_label} · {formatMoney(cItem.unit_price)}
                         </p>
                         {cItem.add_ons.map((ao) => (
-                          <p key={ao.add_on_id} className="text-[10px] text-stone-500">
+                          <p key={ao.add_on_id} className="text-[10px] text-[#57534E]">
                             + {ao.add_on_name} ({formatMoney(ao.price)})
                           </p>
                         ))}
@@ -206,8 +208,9 @@ export default function OnlineOrderPage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
+                          aria-label={`Decrease ${cItem.item_name} quantity`}
                           onClick={() => updateQuantity(cItem.id, -1)}
-                          className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200"
+                          className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -216,15 +219,17 @@ export default function OnlineOrderPage() {
                         </span>
                         <button
                           type="button"
+                          aria-label={`Increase ${cItem.item_name} quantity`}
                           onClick={() => updateQuantity(cItem.id, 1)}
-                          className="w-6 h-6 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200"
+                          className="min-w-9 min-h-9 rounded bg-stone-100 flex items-center justify-center text-stone-600 hover:bg-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
+                          aria-label={`Remove ${cItem.item_name} from cart`}
                           onClick={() => removeItem(cItem.id)}
-                          className="text-stone-300 hover:text-red-500 ml-1"
+                          className="min-w-9 min-h-9 flex items-center justify-center text-[#57534E] hover:text-red-700 ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -237,9 +242,7 @@ export default function OnlineOrderPage() {
 
             <div className="pt-3 border-t border-[#E7E0D6] flex items-center justify-between text-base font-extrabold text-[#1C1917]">
               <span>Order Total:</span>
-              <span className="font-mono text-[#C2410C] text-lg">
-                {formatMoney(subtotal)}
-              </span>
+              <span className="font-mono text-[#C2410C] text-lg">{formatMoney(subtotal)}</span>
             </div>
 
             <form onSubmit={handleCheckout} className="space-y-3 pt-2">
@@ -268,13 +271,14 @@ export default function OnlineOrderPage() {
                 onChange={(e) => setSpecialInstructions(e.target.value)}
               />
 
-              <div>
-                <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+              <fieldset>
+                <legend className="block text-xs font-semibold text-[#1C1917] mb-1">
                   Payment Method
-                </label>
+                </legend>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
+                    aria-pressed={paymentMethod === 'Online'}
                     onClick={() => setPaymentMethod('Online')}
                     className={`py-2 px-3 text-xs font-semibold rounded-md border text-center transition-colors ${
                       paymentMethod === 'Online'
@@ -286,6 +290,7 @@ export default function OnlineOrderPage() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={paymentMethod === 'Cash'}
                     onClick={() => setPaymentMethod('Cash')}
                     className={`py-2 px-3 text-xs font-semibold rounded-md border text-center transition-colors ${
                       paymentMethod === 'Cash'
@@ -296,7 +301,7 @@ export default function OnlineOrderPage() {
                     Cash on Delivery
                   </button>
                 </div>
-              </div>
+              </fieldset>
 
               <div className="pt-1">
                 <SimulatedPaymentBadge />

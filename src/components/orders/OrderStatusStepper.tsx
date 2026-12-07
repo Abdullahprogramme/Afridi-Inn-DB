@@ -1,14 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  CheckCircle2,
-  Clock,
-  Utensils,
-  Truck,
-  Receipt,
-  AlertTriangle,
-} from 'lucide-react';
+import { CheckCircle2, Clock, Utensils, Truck, Receipt, AlertTriangle } from 'lucide-react';
 import { OrderStatus } from '@/types';
 
 const STEPS: { key: string; label: string; icon: React.ElementType }[] = [
@@ -78,18 +71,14 @@ export function OrderStatusStepper({
                   ? 'bg-[#15803D] text-white border-[#15803D]'
                   : isCurrent
                     ? 'bg-[#C2410C] text-white border-[#C2410C] ring-4 ring-[#FFEDD5]'
-                    : 'bg-white text-stone-400 border-[#D6CEC2]'
+                    : 'bg-white text-[#57534E] border-[#D6CEC2]'
               }`}
             >
               <Icon className="w-4 h-4" />
             </div>
             <span
               className={`text-xs font-semibold ${
-                isCurrent
-                  ? 'text-[#C2410C]'
-                  : isPassed
-                    ? 'text-[#15803D]'
-                    : 'text-[#78716C]'
+                isCurrent ? 'text-[#C2410C]' : isPassed ? 'text-[#15803D]' : 'text-[#57534E]'
               }`}
             >
               {step.label}
